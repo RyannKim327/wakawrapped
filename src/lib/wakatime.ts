@@ -270,7 +270,8 @@ export function buildWrappedFromUnknown(data: unknown, sourceLabel: string): Wra
 }
 
 export async function fetchWakaTimeWrapped(opts: {
-  apiKey: string;
+  apiKey?: string;
+  username?: string;
   range: string;
   baseUrl?: string;
 }): Promise<WrappedData> {
@@ -279,10 +280,18 @@ export async function fetchWakaTimeWrapped(opts: {
   const defaultBase = import.meta.env.DEV ? '/api/wakatime' : 'https://wakatime.com/api/v1';
   const base = (opts.baseUrl || defaultBase).replace(/\/$/, '');
   const range = opts.range || 'last_year';
-  const auth = 'Basic ' + btoa(opts.apiKey + ':');
-  const headers = { Authorization: auth };
+  const username = (opts.username || 'current').trim() || 'current';
+  const headers: Record<string, string> = {};
+  if (opts.apiKey && opts.apiKey.trim()) {
+    headers.Authorization = 'Basic ' + btoa(opts.apiKey.trim() + ':');
+  }
 
-  const statsUrl = `${base}/users/current/stats/${encodeURIComponent(range)}`;
+  // WakaTime supports both:
+  //   /users/{username}/stats
+  //   /users/{username}/stats/{range}
+  // Use the bare endpoint by default to match the requested public-profile format.
+  const rangePath = range && range !== 'last_year' ? `/${encodeURIComponent(range)}` : '';
+  const statsUrl = `${base}/users/${encodeURIComponent(username)}/stats${rangePath}`;
   const statsRes = await fetch(statsUrl, { headers });
   if (!statsRes.ok) {
     const text = await safeText(statsRes);
@@ -293,10 +302,11 @@ export async function fetchWakaTimeWrapped(opts: {
 
   // Summaries for monthly breakdown. last_year -> use last 12 months range.
   // WakaTime summaries endpoint requires start/end; max 365 days depending on plan, but we'll try.
+  // Note: summaries usually require auth for the current user.
   const { start, end } = rangeToDates(range);
   let summariesWrapped: WrappedData | null = null;
   try {
-    const sumUrl = `${base}/users/current/summaries?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`;
+    const sumUrl = `${base}/users/${encodeURIComponent(username)}/summaries?start=${encodeURIComponent(start)}&end=${encodeURIComponent(end)}`;
     const sumRes = await fetch(sumUrl, { headers });
     if (sumRes.ok) {
       const sumJson = (await sumRes.json()) as WakaTimeSummariesResponse;

@@ -1,4 +1,4 @@
-import { useMemo, useRef, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import './App.css';
 import type { WrappedData } from './types';
 import {
@@ -66,14 +66,84 @@ const DEMO: WrappedData = {
   humanCodingSeconds: 690 * 3600,
 };
 
+function readHashRoute(): string | null {
+  const hash = window.location.hash.replace(/^#/, '');
+  const path = hash.split('?')[0];
+  const m = path.match(/^\/?u\/([^/]+)\/?$/);
+  if (!m) return null;
+  try {
+    return decodeURIComponent(m[1]);
+  } catch {
+    return m[1];
+  }
+}
+
+function useRouteUsername(): [string | null, (username: string) => void, () => void] {
+  const [routeUsername, setRouteUsername] = useState<string | null>(() => readHashRoute());
+
+  useEffect(() => {
+    function handleHashChange() {
+      setRouteUsername(readHashRoute());
+    }
+    window.addEventListener('hashchange', handleHashChange);
+    return () => window.removeEventListener('hashchange', handleHashChange);
+  }, []);
+
+  function navigateToUser(username: string) {
+    const clean = username.trim() || 'current';
+    window.location.hash = `#/u/${encodeURIComponent(clean)}`;
+    setRouteUsername(clean);
+  }
+
+  function navigateHome() {
+    window.location.hash = '';
+    setRouteUsername(null);
+  }
+
+  return [routeUsername, navigateToUser, navigateHome];
+}
+
 function App() {
+  const [routeUsername, navigateToUser, navigateHome] = useRouteUsername();
   const [state, setState] = useState<LoadState>({ status: 'idle' });
   const [pasted, setPasted] = useState('');
   const [apiKey, setApiKey] = useState('');
+  const [username, setUsername] = useState(routeUsername || 'current');
   const [range, setRange] = useState('last_year');
+  const [refreshKey, setRefreshKey] = useState(0);
+  const apiKeyRef = useRef(apiKey);
+  apiKeyRef.current = apiKey;
   const fileRef = useRef<HTMLInputElement | null>(null);
 
   const data = state.status === 'ready' ? state.data : null;
+
+  useEffect(() => {
+    if (!routeUsername) return;
+    let cancelled = false;
+    void (async () => {
+      setState({ status: 'loading', message: `Loading @${routeUsername}'s WakaTime stats...` });
+      try {
+        const wrapped = await fetchWakaTimeWrapped({
+          apiKey: routeUsername === 'current' ? apiKeyRef.current.trim() || undefined : undefined,
+          username: routeUsername,
+          range,
+        });
+        if (!cancelled) setState({ status: 'ready', data: wrapped });
+      } catch (err) {
+        if (cancelled) return;
+        const msg = err instanceof Error ? err.message : 'Failed to fetch from WakaTime.';
+        setState({
+          status: 'error',
+          message:
+            msg +
+            ' Public WakaTime profiles can be loaded with #/u/<username>, but browser CORS may block direct WakaTime requests on a deployed site. Run locally (pnpm dev) or import a stats JSON file.',
+        });
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [routeUsername, range, refreshKey]);
 
   function loadFromText(text: string, sourceLabel: string) {
     try {
@@ -96,23 +166,15 @@ function App() {
   }
 
   async function handleFetch() {
-    if (!apiKey.trim()) {
-      setState({ status: 'error', message: 'Paste your WakaTime API key first (or use a JSON file instead).' });
+    const uname = username.trim() || 'current';
+    if (uname === 'current' && !apiKey.trim()) {
+      setState({ status: 'error', message: 'For the "current" user, add your WakaTime API key (or use a JSON file instead).' });
       return;
     }
-    try {
-      setState({ status: 'loading', message: 'Talking to WakaTime...' });
-      const wrapped = await fetchWakaTimeWrapped({ apiKey: apiKey.trim(), range });
-      setState({ status: 'ready', data: wrapped });
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to fetch from WakaTime.';
-      setState({
-        status: 'error',
-        message:
-          msg +
-          ' If this is a CORS/browser issue, download your stats JSON from WakaTime and import the file instead.',
-      });
-    }
+    // After clicking Fetch, redirect to the hash route so the URL is shareable.
+    // The route effect performs the actual fetch (also works when opening the URL directly).
+    navigateToUser(uname);
+    setRefreshKey((k) => k + 1);
   }
 
   function loadDemo() {
@@ -120,6 +182,7 @@ function App() {
   }
 
   function reset() {
+    navigateHome();
     setState({ status: 'idle' });
     setPasted('');
     if (fileRef.current) fileRef.current.value = '';
@@ -182,6 +245,8 @@ function App() {
                 <summary>Where do I get this?</summary>
                 <ul>
                   <li>Download from <code>https://wakatime.com/api/v1/users/current/stats/last_year</code></li>
+                  <li>Or use a public profile stats endpoint: <code>https://wakatime.com/api/v1/users/&lt;username&gt;/stats</code></li>
+                  <li>Public profile pages: <code>#/u/&lt;username&gt;</code> on this site (e.g. <code>#/u/ryannkim327</code>)</li>
                   <li>Or a summaries export from the WakaTime API/dashboard.</li>
                   <li>Save the response as a <code>.json</code> file and drop it here.</li>
                 </ul>
@@ -217,11 +282,21 @@ function App() {
                 <span className="card-step">03</span>
                 <div>
                   <h2>Fetch from WakaTime</h2>
-                  <p className="muted">Uses your API key in the browser. It never leaves this page.</p>
+                  <p className="muted">Use a public WakaTime username, or <code>current</code> with your API key. You&apos;ll be redirected to <code>#/u/&lt;username&gt;</code>.</p>
                 </div>
               </div>
               <label className="field">
-                <span>API key</span>
+                <span>Username</span>
+                <input
+                  type="text"
+                  value={username}
+                  onChange={(e) => setUsername(e.target.value)}
+                  placeholder="current or your_wakatime_username"
+                  autoComplete="off"
+                />
+              </label>
+              <label className="field">
+                <span>API key (needed for current/private)</span>
                 <input
                   type="password"
                   value={apiKey}
@@ -282,6 +357,7 @@ function WrappedView({ data }: { data: WrappedData }) {
   const maxLang = topLangs[0]?.total_seconds || 1;
   const maxProject = topProjects[0]?.total_seconds || 1;
   const [shareStatus, setShareStatus] = useState<string>('');
+  const [storyOpen, setStoryOpen] = useState(false);
 
   const highlights = useMemo(() => {
     const items: { label: string; value: string; detail: string; tone: string }[] = [];
@@ -325,7 +401,7 @@ function WrappedView({ data }: { data: WrappedData }) {
     try {
       const blob = await renderShareImage(data);
       downloadBlob(blob, `wakawrapped-${safeFilePart(data.periodLabel)}.png`);
-      flashShare('Image downloaded.');
+      flashShare('Image downloaded (1080×1920).');
     } catch (err) {
       flashShare(err instanceof Error ? err.message : 'Could not create image.');
     }
@@ -337,7 +413,7 @@ function WrappedView({ data }: { data: WrappedData }) {
       if (navigator.clipboard && 'ClipboardItem' in window) {
         const item = new ClipboardItem({ 'image/png': blob });
         await navigator.clipboard.write([item]);
-        flashShare('Image copied to clipboard!');
+        flashShare('Image copied to clipboard (1080×1920)!');
       } else {
         downloadBlob(blob, `wakawrapped-${safeFilePart(data.periodLabel)}.png`);
         flashShare('Clipboard image not supported here. Downloaded instead.');
@@ -381,11 +457,13 @@ function WrappedView({ data }: { data: WrappedData }) {
           </div>
 
           <div className="share-row">
-            <button className="primary-btn share-btn" onClick={() => void handleCopyImage()}>Copy image</button>
-            <button className="secondary-btn share-btn" onClick={() => void handleDownloadImage()}>Download image</button>
+            <button className="primary-btn share-btn" onClick={() => setStoryOpen(true)}>Open story</button>
+            <button className="secondary-btn share-btn" onClick={() => void handleCopyImage()}>Copy image (9:16)</button>
+            <button className="secondary-btn share-btn" onClick={() => void handleDownloadImage()}>Download image (9:16)</button>
             <button className="ghost-btn share-btn" onClick={() => void handleCopySummary()}>Copy summary</button>
             {shareStatus && <span className="share-status" role="status">{shareStatus}</span>}
           </div>
+          <p className="share-note muted">Copy/Download image exports a 9:16 vertical PNG (1080×1920). “Open story” shows your wrap as slides with Next/Previous.</p>
 
           <p className="source-note">Source: {data.sourceLabel}</p>
         </div>
@@ -548,6 +626,10 @@ function WrappedView({ data }: { data: WrappedData }) {
         </p>
         <p className="muted">Made from your WakaTime data. Nothing is uploaded.</p>
       </footer>
+
+      {storyOpen && (
+        <StoryViewer data={data} onClose={() => setStoryOpen(false)} onStatus={flashShare} />
+      )}
     </main>
   );
 }
@@ -631,9 +713,355 @@ function downloadBlob(blob: Blob, filename: string) {
   URL.revokeObjectURL(url);
 }
 
+type StorySlide = {
+  kind: 'cover' | 'day' | 'language' | 'machine' | 'project' | 'languages' | 'coding' | 'months';
+  kicker: string;
+  title: string;
+  value: string;
+  detail: string;
+  tone: string;
+  color: string;
+  list?: { label: string; value: string }[];
+};
+
+function buildStorySlides(data: WrappedData): StorySlide[] {
+  const slides: StorySlide[] = [
+    {
+      kind: 'cover',
+      kicker: 'YOUR WAKATIME WRAPPED',
+      title: `${data.username ? `@${data.username}'s` : 'Your'} coding year`,
+      value: data.totalText,
+      detail: `Total coding time • ${data.periodLabel}`,
+      tone: 'slide-cover',
+      color: '#D7F36A',
+    },
+    {
+      kind: 'day',
+      kicker: 'YOUR PEAK',
+      title: 'Most active day',
+      value: data.bestDay ? formatDate(data.bestDay.date) : 'No data yet',
+      detail: data.bestDay ? data.bestDay.text : 'Import summaries to find your peak day.',
+      tone: 'slide-pink',
+      color: '#FFB6D9',
+    },
+    {
+      kind: 'language',
+      kicker: 'YOUR MAIN LANGUAGE',
+      title: 'Most used language',
+      value: data.topLanguage?.name || 'No data',
+      detail: data.topLanguage ? formatDuration(data.topLanguage.total_seconds) : 'Your languages will show up here.',
+      tone: 'slide-lime',
+      color: '#D7F36A',
+    },
+    {
+      kind: 'machine',
+      kicker: 'YOUR BATTLE STATION',
+      title: 'Most used machine',
+      value: data.topMachine?.name || 'No data',
+      detail: data.topMachine ? formatDuration(data.topMachine.total_seconds) : 'The machine you coded on most.',
+      tone: 'slide-cyan',
+      color: '#7EE7E0',
+    },
+    {
+      kind: 'project',
+      kicker: 'YOUR HOME BASE',
+      title: 'Most active project',
+      value: data.topProject?.name || 'No data',
+      detail: data.topProject ? formatDuration(data.topProject.total_seconds) : 'Your most active project overall.',
+      tone: 'slide-orange',
+      color: '#FFC48F',
+    },
+  ];
+
+  if (data.languages.length > 0) {
+    slides.push({
+      kind: 'languages',
+      kicker: 'THE STACK',
+      title: 'Top languages',
+      value: data.languages[0].name,
+      detail: `${data.languages.length} languages in your year`,
+      tone: 'slide-purple',
+      color: '#B89CFF',
+      list: data.languages.slice(0, 5).map((l) => ({ label: l.name, value: formatDuration(l.total_seconds) })),
+    });
+  }
+
+  const splitTotal = data.aiCodingSeconds + data.humanCodingSeconds;
+  if (splitTotal > 0) {
+    slides.push({
+      kind: 'coding',
+      kicker: 'HOW YOU CODED',
+      title: 'AI vs human coding',
+      value: formatDuration(data.humanCodingSeconds),
+      detail: `Human coding • AI ${formatDuration(data.aiCodingSeconds)}`,
+      tone: 'slide-split',
+      color: '#7EE7E0',
+      list: [
+        { label: 'Human coding', value: `${formatDuration(data.humanCodingSeconds)} (${Math.round((data.humanCodingSeconds / splitTotal) * 100)}%)` },
+        { label: 'AI coding', value: `${formatDuration(data.aiCodingSeconds)} (${Math.round((data.aiCodingSeconds / splitTotal) * 100)}%)` },
+      ],
+    });
+  }
+
+  if (data.projectsPerMonth.length > 0) {
+    slides.push({
+      kind: 'months',
+      kicker: 'A YEAR IN CHAPTERS',
+      title: 'Project of each month',
+      value: data.projectsPerMonth[0].project,
+      detail: `${data.projectsPerMonth.length} months of coding`,
+      tone: 'slide-months',
+      color: '#FFB6D9',
+      list: data.projectsPerMonth.slice(0, 6).map((m) => ({ label: m.label, value: `${m.project} • ${m.text}` })),
+    });
+  }
+
+  return slides;
+}
+
+function StoryViewer({
+  data,
+  onClose,
+  onStatus,
+}: {
+  data: WrappedData;
+  onClose: () => void;
+  onStatus: (message: string) => void;
+}) {
+  const slides = useMemo(() => buildStorySlides(data), [data]);
+  const [index, setIndex] = useState(0);
+  const [busy, setBusy] = useState(false);
+  const slide = slides[index] ?? slides[0];
+
+  useEffect(() => {
+    function handleKey(event: KeyboardEvent) {
+      if (event.key === 'Escape') onClose();
+      else if (event.key === 'ArrowRight') setIndex((i) => Math.min(slides.length - 1, i + 1));
+      else if (event.key === 'ArrowLeft') setIndex((i) => Math.max(0, i - 1));
+    }
+    window.addEventListener('keydown', handleKey);
+    return () => window.removeEventListener('keydown', handleKey);
+  }, [onClose, slides.length]);
+
+  function go(delta: number) {
+    setIndex((i) => Math.min(slides.length - 1, Math.max(0, i + delta)));
+  }
+
+  async function download() {
+    setBusy(true);
+    try {
+      const blob = await renderStorySlideImage(data, slide, index, slides.length);
+      downloadBlob(blob, `wakawrapped-story-${index + 1}-${safeFilePart(data.periodLabel)}.png`);
+      onStatus('Slide downloaded.');
+    } catch (err) {
+      onStatus(err instanceof Error ? err.message : 'Could not download this slide.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  async function share() {
+    setBusy(true);
+    try {
+      const blob = await renderStorySlideImage(data, slide, index, slides.length);
+      const result = await shareBlob(
+        blob,
+        `wakawrapped-story-${index + 1}-${safeFilePart(data.periodLabel)}.png`,
+        `My WakaTime Wrapped — ${slide.title}: ${slide.value}`,
+      );
+      onStatus(result === 'shared' ? 'Slide shared.' : 'Sharing not supported here. Slide downloaded instead.');
+    } catch (err) {
+      if (err instanceof DOMException && err.name === 'AbortError') return;
+      onStatus(err instanceof Error ? err.message : 'Could not share this slide.');
+    } finally {
+      setBusy(false);
+    }
+  }
+
+  return (
+    <div
+      className="story-overlay"
+      role="dialog"
+      aria-modal="true"
+      aria-label="WakaWrapped story"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) onClose();
+      }}
+    >
+      <div className="story-modal">
+        <header className="story-header">
+          <div className="story-progress" aria-hidden="true">
+            {slides.map((_, i) => (
+              <button
+                key={i}
+                type="button"
+                className={`story-segment ${i <= index ? 'done' : ''}`}
+                onClick={() => setIndex(i)}
+                aria-label={`Go to slide ${i + 1}`}
+              />
+            ))}
+          </div>
+          <div className="story-heading">
+            <span className="story-brand">wakawrapped</span>
+            <button className="story-close" onClick={onClose} aria-label="Close story">×</button>
+          </div>
+        </header>
+
+        <div className="story-stage">
+          <article className={`story-slide ${slide.tone}`} key={`${slide.kind}-${index}`}>
+            <div className="story-slide-body">
+              <p className="story-kicker">{slide.kicker}</p>
+              <h2 className="story-title">{slide.title}</h2>
+              <p className="story-value">{slide.value}</p>
+              <p className="story-detail">{slide.detail}</p>
+              {slide.list && (
+                <div className="story-list">
+                  {slide.list.map((item) => (
+                    <div className="story-list-row" key={item.label}>
+                      <span className="story-list-label">{item.label}</span>
+                      <span className="story-list-value">{item.value}</span>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+            <p className="story-slide-footer">wakawrapped • {index + 1}/{slides.length}</p>
+          </article>
+
+          <button
+            className="story-arrow story-arrow-left"
+            onClick={() => go(-1)}
+            disabled={index === 0}
+            aria-label="Previous slide"
+          >
+            ‹
+          </button>
+          <button
+            className="story-arrow story-arrow-right"
+            onClick={() => go(1)}
+            disabled={index === slides.length - 1}
+            aria-label="Next slide"
+          >
+            ›
+          </button>
+        </div>
+
+        <footer className="story-footer">
+          <span className="story-count">{index + 1} / {slides.length}</span>
+          <div className="story-actions">
+            <button className="story-action" onClick={() => void download()} disabled={busy}>Download</button>
+            <button className="story-action story-action-primary" onClick={() => void share()} disabled={busy}>Share</button>
+          </div>
+        </footer>
+      </div>
+    </div>
+  );
+}
+
+async function shareBlob(blob: Blob, filename: string, text: string): Promise<'shared' | 'downloaded'> {
+  const file = new File([blob], filename, { type: 'image/png' });
+  const shareData = { title: 'My WakaWrapped', text, files: [file] };
+  if (navigator.canShare && navigator.canShare(shareData) && typeof navigator.share === 'function') {
+    await navigator.share(shareData);
+    return 'shared';
+  }
+  downloadBlob(blob, filename);
+  return 'downloaded';
+}
+
+async function renderStorySlideImage(
+  data: WrappedData,
+  slide: StorySlide,
+  index: number,
+  total: number,
+): Promise<Blob> {
+  const width = 1080;
+  const height = 1920;
+  const canvas = document.createElement('canvas');
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext('2d');
+  if (!ctx) throw new Error('Could not create image canvas.');
+
+  const bg = ctx.createLinearGradient(0, 0, width, height);
+  bg.addColorStop(0, '#0b0b0f');
+  bg.addColorStop(0.6, '#14141b');
+  bg.addColorStop(1, '#1a1418');
+  ctx.fillStyle = bg;
+  ctx.fillRect(0, 0, width, height);
+  glow(ctx, 100, 120, 460, 'rgba(215,243,106,0.16)');
+  glow(ctx, width - 100, 180, 380, 'rgba(255,126,184,0.14)');
+  glow(ctx, width * 0.75, height - 200, 460, 'rgba(126,231,224,0.10)');
+
+  const pad = 80;
+  // progress bars
+  const segGap = 10;
+  const segW = (width - pad * 2 - segGap * (total - 1)) / total;
+  for (let i = 0; i < total; i++) {
+    roundRect(ctx, pad + i * (segW + segGap), 70, segW, 8, 999);
+    ctx.fillStyle = i <= index ? '#ffffff' : 'rgba(255,255,255,0.25)';
+    ctx.fill();
+  }
+
+  // brand
+  ctx.fillStyle = '#F6F3EE';
+  ctx.font = '800 30px "Bricolage Grotesque", "DM Sans", sans-serif';
+  ctx.fillText('wakawrapped', pad, 150);
+
+  // kicker
+  ctx.fillStyle = slide.color;
+  ctx.font = '700 24px "DM Sans", sans-serif';
+  ctx.fillText(slide.kicker.toUpperCase(), pad, 250);
+
+  // title
+  ctx.fillStyle = '#A8A5B3';
+  ctx.font = '500 44px "Bricolage Grotesque", "DM Sans", sans-serif';
+  drawFittedText(ctx, slide.title, pad, 330, width - pad * 2, 44, 28);
+
+  // value
+  ctx.fillStyle = slide.color;
+  ctx.font = '800 128px "Bricolage Grotesque", "DM Sans", sans-serif';
+  wrapText(ctx, slide.value, pad, 500, width - pad * 2, 132);
+
+  // detail
+  ctx.fillStyle = '#F6F3EE';
+  ctx.font = '500 36px "DM Sans", sans-serif';
+  wrapText(ctx, slide.detail, pad, 690, width - pad * 2, 48);
+
+  // list
+  if (slide.list && slide.list.length > 0) {
+    const listY = 850;
+    const rowH = 130;
+    slide.list.slice(0, 6).forEach((item, i) => {
+      const y = listY + i * rowH;
+      roundRect(ctx, pad, y, width - pad * 2, 104, 24);
+      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      ctx.fill();
+      ctx.fillStyle = '#F6F3EE';
+      ctx.font = '600 30px "DM Sans", sans-serif';
+      drawFittedText(ctx, item.label, pad + 30, y + 68, (width - pad * 2) * 0.52, 30, 20);
+      ctx.fillStyle = '#A8A5B3';
+      ctx.font = '500 26px "DM Sans", sans-serif';
+      drawFittedText(ctx, item.value, pad + (width - pad * 2) * 0.55, y + 68, (width - pad * 2) * 0.4, 26, 18);
+    });
+  }
+
+  // footer
+  ctx.fillStyle = '#6F6D7A';
+  ctx.font = '500 26px "DM Sans", sans-serif';
+  ctx.fillText(`made with wakawrapped • ${data.username ? `@${data.username}` : 'your year'}`, pad, height - 80);
+
+  return await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (!blob) reject(new Error('Could not export image.'));
+      else resolve(blob);
+    }, 'image/png');
+  });
+}
+
 async function renderShareImage(data: WrappedData): Promise<Blob> {
-  const width = 1200;
-  const height = 1600;
+  const width = 1080;
+  const height = 1920;
   const canvas = document.createElement('canvas');
   canvas.width = width;
   canvas.height = height;
@@ -649,11 +1077,11 @@ async function renderShareImage(data: WrappedData): Promise<Blob> {
   ctx.fillRect(0, 0, width, height);
 
   // glow blobs
-  glow(ctx, 120, 80, 420, 'rgba(215,243,106,0.18)');
-  glow(ctx, 980, 180, 340, 'rgba(255,126,184,0.16)');
-  glow(ctx, 780, 1320, 420, 'rgba(126,231,224,0.10)');
+  glow(ctx, 120, 120, 420, 'rgba(215,243,106,0.18)');
+  glow(ctx, width - 120, 220, 340, 'rgba(255,126,184,0.16)');
+  glow(ctx, width * 0.7, height - 220, 420, 'rgba(126,231,224,0.10)');
 
-  const pad = 84;
+  const pad = 72;
   // brand
   roundRect(ctx, pad, 72, 64, 64, 20);
   ctx.fillStyle = '#D7F36A';
@@ -667,18 +1095,35 @@ async function renderShareImage(data: WrappedData): Promise<Blob> {
 
   ctx.fillStyle = '#D7F36A';
   ctx.font = '700 22px "DM Sans", sans-serif';
-  ctx.fillText('YOUR WAKATIME WRAPPED', pad, 210);
+  ctx.fillText('YOUR WAKATIME WRAPPED', pad, 196);
 
   ctx.fillStyle = '#A8A5B3';
-  ctx.font = '500 40px "Bricolage Grotesque", "DM Sans", sans-serif';
-  ctx.fillText(data.username ? `@${data.username}'s coding year` : 'Your coding year', pad, 270);
+  drawFittedText(
+    ctx,
+    data.username ? `@${data.username}'s coding year` : 'Your coding year',
+    pad,
+    252,
+    width - pad * 2,
+    38,
+    24,
+    500,
+    'display',
+  );
 
   ctx.fillStyle = '#F6F3EE';
-  ctx.font = '800 112px "Bricolage Grotesque", "DM Sans", sans-serif';
-  wrapText(ctx, data.totalText, pad, 390, width - pad * 2, 112);
+  drawFittedText(ctx, data.totalText, pad, 362, width - pad * 2, 104, 56, 800, 'display');
   ctx.fillStyle = '#A8A5B3';
-  ctx.font = '500 30px "DM Sans", sans-serif';
-  ctx.fillText(`Total coding time • ${data.periodLabel}`, pad, 450);
+  drawFittedText(
+    ctx,
+    `Total coding time • ${data.periodLabel}`,
+    pad,
+    430,
+    width - pad * 2,
+    28,
+    18,
+    500,
+    'sans',
+  );
 
   // stat cards
   const cards = [
@@ -687,49 +1132,48 @@ async function renderShareImage(data: WrappedData): Promise<Blob> {
     { label: 'TOP PROJECT', value: data.topProject?.name || '—', detail: data.topProject ? formatDuration(data.topProject.total_seconds) : '', color: '#FFC48F' },
     { label: 'TOP MACHINE', value: data.topMachine?.name || '—', detail: data.topMachine ? formatDuration(data.topMachine.total_seconds) : '', color: '#9EEAE4' },
   ];
-  const cardW = (width - pad * 2 - 28) / 2;
-  const cardH = 240;
-  const startY = 540;
+  const gap = 24;
+  const cardW = (width - pad * 2 - gap) / 2;
+  const cardH = 260;
+  const startY = 500;
   cards.forEach((c, i) => {
     const col = i % 2;
     const row = Math.floor(i / 2);
-    const x = pad + col * (cardW + 28);
-    const y = startY + row * (cardH + 28);
+    const x = pad + col * (cardW + gap);
+    const y = startY + row * (cardH + gap);
     roundRect(ctx, x, y, cardW, cardH, 34);
     ctx.fillStyle = c.color;
     ctx.fill();
     ctx.fillStyle = 'rgba(0,0,0,0.62)';
-    ctx.font = '700 20px "DM Sans", sans-serif';
-    ctx.fillText(c.label, x + 32, y + 48);
+    drawFittedText(ctx, c.label, x + 30, y + 46, cardW - 60, 20, 14, 700, 'sans');
     ctx.fillStyle = '#111111';
-    ctx.font = '800 48px "Bricolage Grotesque", "DM Sans", sans-serif';
-    drawFittedText(ctx, c.value, x + 32, y + 118, cardW - 64, 48, 28);
+    drawFittedText(ctx, c.value, x + 30, y + 118, cardW - 60, 46, 24, 800, 'display');
     ctx.fillStyle = 'rgba(0,0,0,0.68)';
-    ctx.font = '500 24px "DM Sans", sans-serif';
-    ctx.fillText(c.detail, x + 32, y + 182);
+    drawFittedText(ctx, c.detail, x + 30, y + cardH - 40, cardW - 60, 24, 16, 500, 'sans');
   });
 
   // bottom panel
-  const panelY = startY + cardH * 2 + 28 + 30;
-  roundRect(ctx, pad, panelY, width - pad * 2, 340, 34);
+  const panelY = startY + cardH * 2 + gap + 30;
+  const panelH = 560;
+  roundRect(ctx, pad, panelY, width - pad * 2, panelH, 34);
   ctx.fillStyle = 'rgba(255,255,255,0.05)';
   ctx.fill();
   ctx.strokeStyle = 'rgba(255,255,255,0.10)';
   ctx.lineWidth = 1;
   ctx.stroke();
 
+  const barX = pad + 36;
+  const barY = panelY + 86;
+  const barW = width - pad * 2 - 72;
+  const barH = 28;
+
   ctx.fillStyle = '#D7F36A';
-  ctx.font = '700 20px "DM Sans", sans-serif';
-  ctx.fillText('AI VS HUMAN CODING', pad + 36, panelY + 52);
+  drawFittedText(ctx, 'AI VS HUMAN CODING', pad + 36, panelY + 52, barW, 20, 16, 700, 'sans');
 
   const totalSplit = data.aiCodingSeconds + data.humanCodingSeconds;
   const humanPct = totalSplit > 0 ? data.humanCodingSeconds / totalSplit : 0;
   const aiPct = totalSplit > 0 ? data.aiCodingSeconds / totalSplit : 0;
 
-  const barX = pad + 36;
-  const barY = panelY + 86;
-  const barW = width - pad * 2 - 72;
-  const barH = 28;
   roundRect(ctx, barX, barY, barW, barH, 999);
   ctx.fillStyle = 'rgba(255,255,255,0.10)';
   ctx.fill();
@@ -745,16 +1189,45 @@ async function renderShareImage(data: WrappedData): Promise<Blob> {
     }
   }
 
-  ctx.font = '600 28px "DM Sans", sans-serif';
   ctx.fillStyle = '#D7F36A';
-  ctx.fillText(`Human: ${data.humanCodingSeconds > 0 ? formatDuration(data.humanCodingSeconds) : '—'}`, barX, barY + 92);
+  drawFittedText(
+    ctx,
+    `Human: ${data.humanCodingSeconds > 0 ? formatDuration(data.humanCodingSeconds) : '—'}`,
+    barX,
+    barY + 92,
+    barW,
+    28,
+    18,
+    600,
+    'sans',
+  );
   ctx.fillStyle = '#7EE7E0';
-  ctx.fillText(`AI: ${data.aiCodingSeconds > 0 ? formatDuration(data.aiCodingSeconds) : '—'}`, barX, barY + 136);
+  drawFittedText(
+    ctx,
+    `AI: ${data.aiCodingSeconds > 0 ? formatDuration(data.aiCodingSeconds) : '—'}`,
+    barX,
+    barY + 136,
+    barW,
+    28,
+    18,
+    600,
+    'sans',
+  );
 
   ctx.fillStyle = '#A8A5B3';
-  ctx.font = '500 24px "DM Sans", sans-serif';
   const avgLine = `Daily avg: ${data.dailyAverageText}${data.activeDays > 0 ? `   •   Active days: ${data.activeDays}` : ''}`;
-  ctx.fillText(avgLine, barX, barY + 200);
+  drawFittedText(ctx, avgLine, barX, barY + 200, barW, 24, 16, 500, 'sans');
+
+  const topLangs = data.languages.slice(0, 3).map((l) => l.name).join(' • ');
+  const topProjects = data.projects.slice(0, 2).map((p) => p.name).join(' • ');
+  ctx.fillStyle = '#F6F3EE';
+  drawFittedText(ctx, 'Top languages', barX, barY + 270, barW, 24, 18, 700, 'sans');
+  ctx.fillStyle = '#A8A5B3';
+  drawFittedText(ctx, topLangs || '—', barX, barY + 306, barW, 24, 16, 500, 'sans');
+  ctx.fillStyle = '#F6F3EE';
+  drawFittedText(ctx, 'Top projects', barX, barY + 356, barW, 24, 18, 700, 'sans');
+  ctx.fillStyle = '#A8A5B3';
+  drawFittedText(ctx, topProjects || '—', barX, barY + 392, barW, 24, 16, 500, 'sans');
 
   // footer
   ctx.fillStyle = '#6F6D7A';
@@ -813,15 +1286,20 @@ function drawFittedText(
   maxWidth: number,
   startSize: number,
   minSize: number,
+  weight: number | string = 800,
+  family: 'display' | 'sans' = 'display',
 ) {
+  const fontFamily = family === 'display'
+    ? '"Bricolage Grotesque", "DM Sans", sans-serif'
+    : '"DM Sans", sans-serif';
   let size = startSize;
   while (size > minSize) {
-    ctx.font = `800 ${size}px "Bricolage Grotesque", "DM Sans", sans-serif`;
+    ctx.font = `${weight} ${size}px ${fontFamily}`;
     if (ctx.measureText(text).width <= maxWidth) break;
     size -= 2;
   }
-  ctx.font = `800 ${size}px "Bricolage Grotesque", "DM Sans", sans-serif`;
-  // simple ellipsis fallback
+  ctx.font = `${weight} ${size}px ${fontFamily}`;
+  // Last-resort ellipsis only if text cannot fit at the minimum size.
   let out = text;
   while (ctx.measureText(out).width > maxWidth && out.length > 4) {
     out = out.slice(0, -2) + '…';
