@@ -25,6 +25,7 @@ export interface WakaTimeBestDay {
 export interface WakaTimeStatsData {
   best_day?: WakaTimeBestDay | null;
   human_readable_total?: string;
+  human_readable_range?: string;
   human_readable_daily_average?: string;
   total_seconds?: number;
   daily_average?: number;

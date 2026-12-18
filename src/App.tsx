@@ -1,74 +1,119 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
-import './App.css';
-import type { WrappedData } from './types';
+import { useEffect, useMemo, useRef, useState } from "react";
+import "./App.css";
+import type { WrappedData } from "./types";
 import {
   buildWrappedFromUnknown,
   fetchWakaTimeWrapped,
   parseWakaTimeJson,
-} from './lib/wakatime';
-import { formatDate, formatDuration, formatShortDuration, percent } from './lib/format';
+} from "./lib/wakatime";
+import {
+  formatDate,
+  formatDuration,
+  formatShortDuration,
+  percent,
+} from "./lib/format";
 
 type LoadState =
-  | { status: 'idle' }
-  | { status: 'loading'; message: string }
-  | { status: 'error'; message: string }
-  | { status: 'ready'; data: WrappedData };
+  | { status: "idle" }
+  | { status: "loading"; message: string }
+  | { status: "error"; message: string }
+  | { status: "ready"; data: WrappedData };
 
 const DEMO: WrappedData = {
-  sourceLabel: 'Demo data',
-  username: 'you',
-  periodLabel: 'Last year',
+  sourceLabel: "Demo data",
+  username: "you",
+  periodLabel: "Last year",
   totalSeconds: 742 * 3600 + 18 * 60,
-  totalText: '742 hrs 18 mins',
+  totalText: "742 hrs 18 mins",
   dailyAverageSeconds: 2 * 3600 + 52 * 60,
-  dailyAverageText: '2 hrs 52 mins',
+  dailyAverageText: "2 hrs 52 mins",
   activeDays: 259,
-  bestDay: { date: '2026-11-14', totalSeconds: 11 * 3600 + 42 * 60, text: '11 hrs 42 mins' },
-  topLanguage: { name: 'TypeScript', total_seconds: 312 * 3600 },
-  topProject: { name: 'wakawrapped', total_seconds: 128 * 3600 },
-  topMachine: { name: 'pop-os', total_seconds: 540 * 3600 },
-  topEditor: { name: 'VS Code', total_seconds: 690 * 3600 },
-  topCategory: { name: 'Coding', total_seconds: 690 * 3600 },
+  bestDay: {
+    date: "2026-11-14",
+    totalSeconds: 11 * 3600 + 42 * 60,
+    text: "11 hrs 42 mins",
+  },
+  topLanguage: { name: "TypeScript", total_seconds: 312 * 3600 },
+  topProject: { name: "wakawrapped", total_seconds: 128 * 3600 },
+  topMachine: { name: "pop-os", total_seconds: 540 * 3600 },
+  topEditor: { name: "VS Code", total_seconds: 690 * 3600 },
+  topCategory: { name: "Coding", total_seconds: 690 * 3600 },
   languages: [
-    { name: 'TypeScript', total_seconds: 312 * 3600 },
-    { name: 'Rust', total_seconds: 128 * 3600 },
-    { name: 'Python', total_seconds: 96 * 3600 },
-    { name: 'Go', total_seconds: 74 * 3600 },
-    { name: 'Markdown', total_seconds: 38 * 3600 },
+    { name: "TypeScript", total_seconds: 312 * 3600 },
+    { name: "Rust", total_seconds: 128 * 3600 },
+    { name: "Python", total_seconds: 96 * 3600 },
+    { name: "Go", total_seconds: 74 * 3600 },
+    { name: "Markdown", total_seconds: 38 * 3600 },
   ],
   projects: [
-    { name: 'wakawrapped', total_seconds: 128 * 3600 },
-    { name: 'platform-api', total_seconds: 96 * 3600 },
-    { name: 'dotfiles', total_seconds: 54 * 3600 },
-    { name: 'portfolio', total_seconds: 41 * 3600 },
-    { name: 'notes', total_seconds: 22 * 3600 },
+    { name: "wakawrapped", total_seconds: 128 * 3600 },
+    { name: "platform-api", total_seconds: 96 * 3600 },
+    { name: "dotfiles", total_seconds: 54 * 3600 },
+    { name: "portfolio", total_seconds: 41 * 3600 },
+    { name: "notes", total_seconds: 22 * 3600 },
   ],
   machines: [
-    { name: 'pop-os', total_seconds: 540 * 3600 },
-    { name: 'work-laptop', total_seconds: 180 * 3600 },
-    { name: 'homelab', total_seconds: 22 * 3600 },
+    { name: "pop-os", total_seconds: 540 * 3600 },
+    { name: "work-laptop", total_seconds: 180 * 3600 },
+    { name: "homelab", total_seconds: 22 * 3600 },
   ],
   categories: [
-    { name: 'Coding', total_seconds: 690 * 3600 },
-    { name: 'AI Coding', total_seconds: 38 * 3600 },
-    { name: 'Browsing', total_seconds: 10 * 3600 },
-    { name: 'Debugging', total_seconds: 4 * 3600 },
+    { name: "Coding", total_seconds: 690 * 3600 },
+    { name: "AI Coding", total_seconds: 38 * 3600 },
+    { name: "Browsing", total_seconds: 10 * 3600 },
+    { name: "Debugging", total_seconds: 4 * 3600 },
   ],
   projectsPerMonth: [
-    { month: '2026-01', label: 'January 2026', project: 'platform-api', total_seconds: 44 * 3600, text: '44 hrs' },
-    { month: '2026-02', label: 'February 2026', project: 'platform-api', total_seconds: 39 * 3600, text: '39 hrs' },
-    { month: '2026-03', label: 'March 2026', project: 'portfolio', total_seconds: 28 * 3600, text: '28 hrs' },
-    { month: '2026-04', label: 'April 2026', project: 'wakawrapped', total_seconds: 36 * 3600, text: '36 hrs' },
-    { month: '2026-05', label: 'May 2026', project: 'wakawrapped', total_seconds: 41 * 3600, text: '41 hrs' },
-    { month: '2026-06', label: 'June 2026', project: 'dotfiles', total_seconds: 18 * 3600, text: '18 hrs' },
+    {
+      month: "2026-01",
+      label: "January 2026",
+      project: "platform-api",
+      total_seconds: 44 * 3600,
+      text: "44 hrs",
+    },
+    {
+      month: "2026-02",
+      label: "February 2026",
+      project: "platform-api",
+      total_seconds: 39 * 3600,
+      text: "39 hrs",
+    },
+    {
+      month: "2026-03",
+      label: "March 2026",
+      project: "portfolio",
+      total_seconds: 28 * 3600,
+      text: "28 hrs",
+    },
+    {
+      month: "2026-04",
+      label: "April 2026",
+      project: "wakawrapped",
+      total_seconds: 36 * 3600,
+      text: "36 hrs",
+    },
+    {
+      month: "2026-05",
+      label: "May 2026",
+      project: "wakawrapped",
+      total_seconds: 41 * 3600,
+      text: "41 hrs",
+    },
+    {
+      month: "2026-06",
+      label: "June 2026",
+      project: "dotfiles",
+      total_seconds: 18 * 3600,
+      text: "18 hrs",
+    },
   ],
   aiCodingSeconds: 38 * 3600,
   humanCodingSeconds: 690 * 3600,
 };
 
 function readHashRoute(): string | null {
-  const hash = window.location.hash.replace(/^#/, '');
-  const path = hash.split('?')[0];
+  const hash = window.location.hash.replace(/^#/, "");
+  const path = hash.split("?")[0];
   const m = path.match(/^\/?u\/([^/]+)\/?$/);
   if (!m) return null;
   try {
@@ -78,83 +123,76 @@ function readHashRoute(): string | null {
   }
 }
 
-function useRouteUsername(): [string | null, (username: string) => void, () => void] {
-  const [routeUsername, setRouteUsername] = useState<string | null>(() => readHashRoute());
+function useRouteUsername(): [string | null, () => void] {
+  const [routeUsername, setRouteUsername] = useState<string | null>(() =>
+    readHashRoute(),
+  );
 
   useEffect(() => {
     function handleHashChange() {
       setRouteUsername(readHashRoute());
     }
-    window.addEventListener('hashchange', handleHashChange);
-    return () => window.removeEventListener('hashchange', handleHashChange);
+    window.addEventListener("hashchange", handleHashChange);
+    return () => window.removeEventListener("hashchange", handleHashChange);
   }, []);
 
-  function navigateToUser(username: string) {
-    const clean = username.trim() || 'current';
-    window.location.hash = `#/u/${encodeURIComponent(clean)}`;
-    setRouteUsername(clean);
-  }
-
   function navigateHome() {
-    window.location.hash = '';
+    window.location.hash = "";
     setRouteUsername(null);
   }
 
-  return [routeUsername, navigateToUser, navigateHome];
+  return [routeUsername, navigateHome];
 }
 
 function App() {
-  const [routeUsername, navigateToUser, navigateHome] = useRouteUsername();
-  const [state, setState] = useState<LoadState>({ status: 'idle' });
-  const [pasted, setPasted] = useState('');
-  const [apiKey, setApiKey] = useState('');
-  const [username, setUsername] = useState(routeUsername || 'current');
-  const [range, setRange] = useState('last_year');
-  const [refreshKey, setRefreshKey] = useState(0);
-  const apiKeyRef = useRef(apiKey);
-  apiKeyRef.current = apiKey;
+  const [routeUsername, navigateHome] = useRouteUsername();
+  const [state, setState] = useState<LoadState>({ status: "idle" });
+  const [pasted, setPasted] = useState("");
   const fileRef = useRef<HTMLInputElement | null>(null);
 
-  const data = state.status === 'ready' ? state.data : null;
+  const data = state.status === "ready" ? state.data : null;
 
   useEffect(() => {
     if (!routeUsername) return;
     let cancelled = false;
     void (async () => {
-      setState({ status: 'loading', message: `Loading @${routeUsername}'s WakaTime stats...` });
+      setState({
+        status: "loading",
+        message: `Loading @${routeUsername}'s WakaTime stats...`,
+      });
       try {
-        const wrapped = await fetchWakaTimeWrapped({
-          apiKey: routeUsername === 'current' ? apiKeyRef.current.trim() || undefined : undefined,
-          username: routeUsername,
-          range,
-        });
-        if (!cancelled) setState({ status: 'ready', data: wrapped });
+        const wrapped = await fetchWakaTimeWrapped({ username: routeUsername });
+        if (!cancelled) setState({ status: "ready", data: wrapped });
       } catch (err) {
         if (cancelled) return;
-        const msg = err instanceof Error ? err.message : 'Failed to fetch from WakaTime.';
+        const msg =
+          err instanceof Error ? err.message : "Failed to fetch from WakaTime.";
         setState({
-          status: 'error',
+          status: "error",
           message:
             msg +
-            ' Public WakaTime profiles can be loaded with #/u/<username>, but browser CORS may block direct WakaTime requests on a deployed site. Run locally (pnpm dev) or import a stats JSON file.',
+            " Public profiles use #/u/<username>. Requests go directly to https://wakatime.com, which does not send CORS headers, so browsers may block them. Use a proxy via VITE_WAKATIME_API_BASE or import a stats JSON file.",
         });
       }
     })();
     return () => {
       cancelled = true;
     };
-  }, [routeUsername, range, refreshKey]);
+  }, [routeUsername]);
 
   function loadFromText(text: string, sourceLabel: string) {
     try {
-      setState({ status: 'loading', message: 'Crunching your coding year...' });
+      setState({ status: "loading", message: "Crunching your coding year..." });
       const json = parseWakaTimeJson(text);
       const wrapped = buildWrappedFromUnknown(json, sourceLabel);
-      setState({ status: 'ready', data: wrapped });
+      setState({ status: "ready", data: wrapped });
     } catch (err) {
       setState({
-        status: 'error',
-        message: err instanceof Error ? err.message : 'Something went wrong while reading that data.',
+        status: "error",
+        message:
+          err instanceof Error
+            ? err.message
+            : "Something went wrong while reading that data.",
       });
     }
   }
@@ -165,46 +203,42 @@ function App() {
     loadFromText(text, `File: ${file.name}`);
   }
 
-  async function handleFetch() {
-    const uname = username.trim() || 'current';
-    if (uname === 'current' && !apiKey.trim()) {
-      setState({ status: 'error', message: 'For the "current" user, add your WakaTime API key (or use a JSON file instead).' });
-      return;
-    }
-    // After clicking Fetch, redirect to the hash route so the URL is shareable.
-    // The route effect performs the actual fetch (also works when opening the URL directly).
-    navigateToUser(uname);
-    setRefreshKey((k) => k + 1);
-  }
-
   function loadDemo() {
-    setState({ status: 'ready', data: DEMO });
+    setState({ status: "ready", data: DEMO });
   }
 
   function reset() {
     navigateHome();
-    setState({ status: 'idle' });
-    setPasted('');
-    if (fileRef.current) fileRef.current.value = '';
+    setState({ status: "idle" });
+    setPasted("");
+    if (fileRef.current) fileRef.current.value = "";
   }
 
   return (
     <div className="app">
       <header className="topbar">
-        <div className="brand" onClick={reset} role="button" tabIndex={0} onKeyDown={(e) => e.key === 'Enter' && reset()}>
+        <div
+          className="brand"
+          onClick={reset}
+          role="button"
+          tabIndex={0}
+          onKeyDown={(e) => e.key === "Enter" && reset()}
+        >
           <span className="brand-mark">W</span>
           <span className="brand-name">wakawrapped</span>
         </div>
         <div className="topbar-right">
           {data ? (
-            <button className="ghost-btn" onClick={reset}>New wrap</button>
+            <button className="ghost-btn" onClick={reset}>
+              New wrap
+            </button>
           ) : (
             <span className="topbar-tag">your coding year, unwrapped</span>
           )}
         </div>
       </header>
 
-      {state.status !== 'ready' && (
+      {state.status !== "ready" && (
         <main className="landing">
           <section className="hero-panel">
             <p className="eyebrow">Spotify Wrapped, but for WakaTime</p>
@@ -213,11 +247,13 @@ function App() {
               <span className="hero-title-line accent">Your year.</span>
             </h1>
             <p className="hero-lead">
-              See your most active day, your favorite language, the machine you lived on,
-              your top project, and the project that owned each month.
+              See your most active day, your favorite language, the machine you
+              lived on, your top project, and the project that owned each month.
             </p>
             <div className="hero-actions">
-              <button className="primary-btn" onClick={loadDemo}>See a demo</button>
+              <button className="primary-btn" onClick={loadDemo}>
+                See a demo
+              </button>
               <span className="hero-note">No account needed for the demo.</span>
             </div>
           </section>
@@ -228,7 +264,10 @@ function App() {
                 <span className="card-step">01</span>
                 <div>
                   <h2>Import a JSON file</h2>
-                  <p className="muted">The easiest way. Works with WakaTime stats or summaries JSON.</p>
+                  <p className="muted">
+                    The easiest way. Works with WakaTime stats or summaries
+                    JSON.
+                  </p>
                 </div>
               </div>
               <label className="file-drop">
@@ -239,16 +278,31 @@ function App() {
                   onChange={(e) => void handleFile(e.target.files?.[0])}
                 />
                 <span className="file-drop-title">Choose a .json file</span>
-                <span className="file-drop-sub">stats or summaries response</span>
+                <span className="file-drop-sub">
+                  stats or summaries response
+                </span>
               </label>
-              <details className="hint">
+              <details className="hint" open>
                 <summary>Where do I get this?</summary>
                 <ul>
-                  <li>Download from <code>https://wakatime.com/api/v1/users/current/stats/last_year</code></li>
-                  <li>Or use a public profile stats endpoint: <code>https://wakatime.com/api/v1/users/&lt;username&gt;/stats</code></li>
-                  <li>Public profile pages: <code>#/u/&lt;username&gt;</code> on this site (e.g. <code>#/u/ryannkim327</code>)</li>
-                  <li>Or a summaries export from the WakaTime API/dashboard.</li>
-                  <li>Save the response as a <code>.json</code> file and drop it here.</li>
+                  <li>
+                    Public profile stats endpoint:{" "}
+                    <a
+                      href="https://wakatime.com/api/v1/users/RyannKim327/stats/last_year"
+                      target="_blank"
+                      rel="noreferrer"
+                    >
+                      https://wakatime.com/api/v1/users/&lt;username&gt;/stats/last_year
+                    </a>
+                  </li>
+                  <li>
+                    Public profile pages on this site:{" "}
+                    <a href="#/u/ryannkim327">#/u/ryannkim327</a>
+                  </li>
+                  <li>
+                    Save the response as a <code>.json</code> file and drop it
+                    here.
+                  </li>
                 </ul>
               </details>
             </div>
@@ -258,7 +312,9 @@ function App() {
                 <span className="card-step">02</span>
                 <div>
                   <h2>Paste JSON</h2>
-                  <p className="muted">Paste a WakaTime API response directly.</p>
+                  <p className="muted">
+                    Paste a WakaTime API response directly.
+                  </p>
                 </div>
               </div>
               <textarea
@@ -270,82 +326,26 @@ function App() {
               />
               <button
                 className="secondary-btn"
-                onClick={() => loadFromText(pasted, 'Pasted JSON')}
+                onClick={() => loadFromText(pasted, "Pasted JSON")}
                 disabled={!pasted.trim()}
               >
                 Build my wrap
               </button>
             </div>
-
-            <div className="card">
-              <div className="card-head">
-                <span className="card-step">03</span>
-                <div>
-                  <h2>Fetch from WakaTime</h2>
-                  <p className="muted">Use a public WakaTime username, or <code>current</code> with your API key. You&apos;ll be redirected to <code>#/u/&lt;username&gt;</code>.</p>
-                </div>
-              </div>
-              <label className="field">
-                <span>Username</span>
-                <input
-                  type="text"
-                  value={username}
-                  onChange={(e) => setUsername(e.target.value)}
-                  placeholder="current or your_wakatime_username"
-                  autoComplete="off"
-                />
-              </label>
-              <label className="field">
-                <span>API key (needed for current/private)</span>
-                <input
-                  type="password"
-                  value={apiKey}
-                  onChange={(e) => setApiKey(e.target.value)}
-                  placeholder="waka_..."
-                  autoComplete="off"
-                />
-              </label>
-              <label className="field">
-                <span>Range</span>
-                <select value={range} onChange={(e) => setRange(e.target.value)}>
-                  <option value="last_7_days">Last 7 days</option>
-                  <option value="last_30_days">Last 30 days</option>
-                  <option value="last_6_months">Last 6 months</option>
-                  <option value="last_year">Last year</option>
-                </select>
-              </label>
-              <button className="secondary-btn" onClick={() => void handleFetch()}>
-                Fetch &amp; wrap
-              </button>
-              <p className="fine-print">
-                Note: the WakaTime API may block browser requests (CORS). If it fails, use the file import.
-              </p>
-            </div>
           </section>
-
-          {state.status === 'loading' && (
-            <div className="status status-loading" role="status">
-              <span className="spinner" aria-hidden="true" />
-              {state.message}
-            </div>
-          )}
-          {state.status === 'error' && (
-            <div className="status status-error" role="alert">
-              <strong>Couldn&apos;t build your wrap.</strong>
-              <span>{state.message}</span>
-            </div>
-          )}
-
           <footer className="footer">
             <p>
-              Built for <a href="https://wakatime.com" target="_blank" rel="noreferrer">WakaTime</a> stats.
-              Your data stays in your browser.
+              Built for{" "}
+              <a href="https://wakatime.com" target="_blank" rel="noreferrer">
+                WakaTime
+              </a>{" "}
+              stats. Your data stays in your browser.
             </p>
           </footer>
         </main>
       )}
 
-      {state.status === 'ready' && data && <WrappedView data={data} />}
+      {state.status === "ready" && data && <WrappedView data={data} />}
     </div>
   );
 }
@@ -356,34 +356,47 @@ function WrappedView({ data }: { data: WrappedData }) {
   const topMachines = data.machines.slice(0, 4);
   const maxLang = topLangs[0]?.total_seconds || 1;
   const maxProject = topProjects[0]?.total_seconds || 1;
-  const [shareStatus, setShareStatus] = useState<string>('');
+  const [shareStatus, setShareStatus] = useState<string>("");
   const [storyOpen, setStoryOpen] = useState(false);
 
   const highlights = useMemo(() => {
-    const items: { label: string; value: string; detail: string; tone: string }[] = [];
+    const items: {
+      label: string;
+      value: string;
+      detail: string;
+      tone: string;
+    }[] = [];
     items.push({
-      label: 'Most active day',
-      value: data.bestDay ? formatDate(data.bestDay.date) : 'No data yet',
-      detail: data.bestDay ? data.bestDay.text : 'Import summaries to find your peak day.',
-      tone: 'tone-pink',
+      label: "Most active day",
+      value: data.bestDay ? formatDate(data.bestDay.date) : "No data yet",
+      detail: data.bestDay
+        ? data.bestDay.text
+        : "Import summaries to find your peak day.",
+      tone: "tone-pink",
     });
     items.push({
-      label: 'Top language',
-      value: data.topLanguage?.name || 'No data',
-      detail: data.topLanguage ? formatDuration(data.topLanguage.total_seconds) : 'Your languages will show up here.',
-      tone: 'tone-lime',
+      label: "Top language",
+      value: data.topLanguage?.name || "No data",
+      detail: data.topLanguage
+        ? formatDuration(data.topLanguage.total_seconds)
+        : "Your languages will show up here.",
+      tone: "tone-lime",
     });
     items.push({
-      label: 'Top machine',
-      value: data.topMachine?.name || 'No data',
-      detail: data.topMachine ? formatDuration(data.topMachine.total_seconds) : 'The machine you coded on most.',
-      tone: 'tone-cyan',
+      label: "Top machine",
+      value: data.topMachine?.name || "No data",
+      detail: data.topMachine
+        ? formatDuration(data.topMachine.total_seconds)
+        : "The machine you coded on most.",
+      tone: "tone-cyan",
     });
     items.push({
-      label: 'Top project',
-      value: data.topProject?.name || 'No data',
-      detail: data.topProject ? formatDuration(data.topProject.total_seconds) : 'Your most active project overall.',
-      tone: 'tone-orange',
+      label: "Top project",
+      value: data.topProject?.name || "No data",
+      detail: data.topProject
+        ? formatDuration(data.topProject.total_seconds)
+        : "Your most active project overall.",
+      tone: "tone-orange",
     });
     return items;
   }, [data]);
@@ -391,9 +404,9 @@ function WrappedView({ data }: { data: WrappedData }) {
   async function handleCopySummary() {
     try {
       await navigator.clipboard.writeText(buildShareText(data));
-      flashShare('Summary copied!');
+      flashShare("Summary copied!");
     } catch {
-      flashShare('Could not copy summary.');
+      flashShare("Could not copy summary.");
     }
   }
 
@@ -401,31 +414,33 @@ function WrappedView({ data }: { data: WrappedData }) {
     try {
       const blob = await renderShareImage(data);
       downloadBlob(blob, `wakawrapped-${safeFilePart(data.periodLabel)}.png`);
-      flashShare('Image downloaded (1080×1920).');
+      flashShare("Image downloaded (1080×1920).");
     } catch (err) {
-      flashShare(err instanceof Error ? err.message : 'Could not create image.');
+      flashShare(
+        err instanceof Error ? err.message : "Could not create image.",
+      );
     }
   }
 
   async function handleCopyImage() {
     try {
       const blob = await renderShareImage(data);
-      if (navigator.clipboard && 'ClipboardItem' in window) {
-        const item = new ClipboardItem({ 'image/png': blob });
+      if (navigator.clipboard && "ClipboardItem" in window) {
+        const item = new ClipboardItem({ "image/png": blob });
         await navigator.clipboard.write([item]);
-        flashShare('Image copied to clipboard (1080×1920)!');
+        flashShare("Image copied to clipboard (1080×1920)!");
       } else {
         downloadBlob(blob, `wakawrapped-${safeFilePart(data.periodLabel)}.png`);
-        flashShare('Clipboard image not supported here. Downloaded instead.');
+        flashShare("Clipboard image not supported here. Downloaded instead.");
       }
     } catch (err) {
-      flashShare(err instanceof Error ? err.message : 'Could not copy image.');
+      flashShare(err instanceof Error ? err.message : "Could not copy image.");
     }
   }
 
   function flashShare(msg: string) {
     setShareStatus(msg);
-    window.setTimeout(() => setShareStatus(''), 2400);
+    window.setTimeout(() => setShareStatus(""), 2400);
   }
 
   return (
@@ -434,7 +449,9 @@ function WrappedView({ data }: { data: WrappedData }) {
         <div className="wrapped-hero-inner">
           <p className="eyebrow">Your WakaTime Wrapped</p>
           <h1 className="wrapped-title">
-            <span className="wrapped-title-small">{data.username ? `@${data.username}'s` : 'Your'}</span>
+            <span className="wrapped-title-small">
+              {data.username ? `@${data.username}'s` : "Your"}
+            </span>
             <span className="wrapped-title-big">coding year</span>
           </h1>
           <p className="wrapped-period">{data.periodLabel}</p>
@@ -457,13 +474,40 @@ function WrappedView({ data }: { data: WrappedData }) {
           </div>
 
           <div className="share-row">
-            <button className="primary-btn share-btn" onClick={() => setStoryOpen(true)}>Open story</button>
-            <button className="secondary-btn share-btn" onClick={() => void handleCopyImage()}>Copy image (9:16)</button>
-            <button className="secondary-btn share-btn" onClick={() => void handleDownloadImage()}>Download image (9:16)</button>
-            <button className="ghost-btn share-btn" onClick={() => void handleCopySummary()}>Copy summary</button>
-            {shareStatus && <span className="share-status" role="status">{shareStatus}</span>}
+            <button
+              className="primary-btn share-btn"
+              onClick={() => setStoryOpen(true)}
+            >
+              Open story
+            </button>
+            <button
+              className="secondary-btn share-btn"
+              onClick={() => void handleCopyImage()}
+            >
+              Copy image (9:16)
+            </button>
+            <button
+              className="secondary-btn share-btn"
+              onClick={() => void handleDownloadImage()}
+            >
+              Download image (9:16)
+            </button>
+            <button
+              className="ghost-btn share-btn"
+              onClick={() => void handleCopySummary()}
+            >
+              Copy summary
+            </button>
+            {shareStatus && (
+              <span className="share-status" role="status">
+                {shareStatus}
+              </span>
+            )}
           </div>
-          <p className="share-note muted">Copy/Download image exports a 9:16 vertical PNG (1080×1920). “Open story” shows your wrap as slides with Next/Previous.</p>
+          <p className="share-note muted">
+            Copy/Download image exports a 9:16 vertical PNG (1080×1920). “Open
+            story” shows your wrap as slides with Next/Previous.
+          </p>
 
           <p className="source-note">Source: {data.sourceLabel}</p>
         </div>
@@ -486,18 +530,26 @@ function WrappedView({ data }: { data: WrappedData }) {
             <h2>Top languages</h2>
           </div>
           <div className="bar-list">
-            {topLangs.length === 0 && <p className="muted">No language data found.</p>}
+            {topLangs.length === 0 && (
+              <p className="muted">No language data found.</p>
+            )}
             {topLangs.map((lang, i) => (
               <div className="bar-row" key={lang.name}>
                 <div className="bar-meta">
-                  <span className="bar-rank">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="bar-rank">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
                   <span className="bar-name">{lang.name}</span>
-                  <span className="bar-time">{formatShortDuration(lang.total_seconds)}</span>
+                  <span className="bar-time">
+                    {formatShortDuration(lang.total_seconds)}
+                  </span>
                 </div>
                 <div className="bar-track">
                   <div
                     className="bar-fill bar-fill-lang"
-                    style={{ width: `${Math.max(4, (lang.total_seconds / maxLang) * 100)}%` }}
+                    style={{
+                      width: `${Math.max(4, (lang.total_seconds / maxLang) * 100)}%`,
+                    }}
                   />
                 </div>
               </div>
@@ -511,18 +563,26 @@ function WrappedView({ data }: { data: WrappedData }) {
             <h2>Top projects</h2>
           </div>
           <div className="bar-list">
-            {topProjects.length === 0 && <p className="muted">No project data found.</p>}
+            {topProjects.length === 0 && (
+              <p className="muted">No project data found.</p>
+            )}
             {topProjects.map((proj, i) => (
               <div className="bar-row" key={proj.name}>
                 <div className="bar-meta">
-                  <span className="bar-rank">{String(i + 1).padStart(2, '0')}</span>
+                  <span className="bar-rank">
+                    {String(i + 1).padStart(2, "0")}
+                  </span>
                   <span className="bar-name">{proj.name}</span>
-                  <span className="bar-time">{formatShortDuration(proj.total_seconds)}</span>
+                  <span className="bar-time">
+                    {formatShortDuration(proj.total_seconds)}
+                  </span>
                 </div>
                 <div className="bar-track">
                   <div
                     className="bar-fill bar-fill-project"
-                    style={{ width: `${Math.max(4, (proj.total_seconds / maxProject) * 100)}%` }}
+                    style={{
+                      width: `${Math.max(4, (proj.total_seconds / maxProject) * 100)}%`,
+                    }}
                   />
                 </div>
               </div>
@@ -538,9 +598,14 @@ function WrappedView({ data }: { data: WrappedData }) {
             <h2>Machines</h2>
           </div>
           <div className="machine-list">
-            {topMachines.length === 0 && <p className="muted">No machine data found.</p>}
+            {topMachines.length === 0 && (
+              <p className="muted">No machine data found.</p>
+            )}
             {topMachines.map((m, i) => {
-              const total = data.machines.reduce((a, x) => a + x.total_seconds, 0);
+              const total = data.machines.reduce(
+                (a, x) => a + x.total_seconds,
+                0,
+              );
               const pct = percent(m.total_seconds, total);
               return (
                 <div className="machine-row" key={m.name}>
@@ -548,11 +613,16 @@ function WrappedView({ data }: { data: WrappedData }) {
                   <div className="machine-body">
                     <div className="machine-top">
                       <span className="machine-name">{m.name}</span>
-                      <span className="machine-time">{formatDuration(m.total_seconds)}</span>
+                      <span className="machine-time">
+                        {formatDuration(m.total_seconds)}
+                      </span>
                     </div>
                     <div className="machine-share">
                       <div className="machine-share-track">
-                        <div className="machine-share-fill" style={{ width: `${pct}%` }} />
+                        <div
+                          className="machine-share-fill"
+                          style={{ width: `${pct}%` }}
+                        />
                       </div>
                       <span className="machine-pct">{pct.toFixed(0)}%</span>
                     </div>
@@ -568,10 +638,14 @@ function WrappedView({ data }: { data: WrappedData }) {
             <p className="panel-kicker">How you coded</p>
             <h2>AI vs human coding</h2>
             <p className="muted panel-sub">
-              Based on WakaTime categories (like <code>Coding</code> and <code>AI Coding</code>) when they are present in your data.
+              Based on WakaTime categories (like <code>Coding</code> and{" "}
+              <code>AI Coding</code>) when they are present in your data.
             </p>
           </div>
-          <AiHumanSplit aiSeconds={data.aiCodingSeconds} humanSeconds={data.humanCodingSeconds} />
+          <AiHumanSplit
+            aiSeconds={data.aiCodingSeconds}
+            humanSeconds={data.humanCodingSeconds}
+          />
         </div>
       </section>
 
@@ -581,14 +655,46 @@ function WrappedView({ data }: { data: WrappedData }) {
           <h2>Your coding fingerprint</h2>
         </div>
         <div className="fingerprint fingerprint-grid">
-          <FingerprintRow label="Most active day" value={data.bestDay ? formatDate(data.bestDay.date) : '—'} />
-          <FingerprintRow label="Peak day time" value={data.bestDay ? data.bestDay.text : '—'} />
-          <FingerprintRow label="Favorite language" value={data.topLanguage?.name || '—'} />
-          <FingerprintRow label="Main machine" value={data.topMachine?.name || '—'} />
-          <FingerprintRow label="Top project" value={data.topProject?.name || '—'} />
-          <FingerprintRow label="Top editor" value={data.topEditor?.name || '—'} />
-          <FingerprintRow label="AI coding" value={data.aiCodingSeconds > 0 ? formatDuration(data.aiCodingSeconds) : '—'} />
-          <FingerprintRow label="Human coding" value={data.humanCodingSeconds > 0 ? formatDuration(data.humanCodingSeconds) : '—'} />
+          <FingerprintRow
+            label="Most active day"
+            value={data.bestDay ? formatDate(data.bestDay.date) : "—"}
+          />
+          <FingerprintRow
+            label="Peak day time"
+            value={data.bestDay ? data.bestDay.text : "—"}
+          />
+          <FingerprintRow
+            label="Favorite language"
+            value={data.topLanguage?.name || "—"}
+          />
+          <FingerprintRow
+            label="Main machine"
+            value={data.topMachine?.name || "—"}
+          />
+          <FingerprintRow
+            label="Top project"
+            value={data.topProject?.name || "—"}
+          />
+          <FingerprintRow
+            label="Top editor"
+            value={data.topEditor?.name || "—"}
+          />
+          <FingerprintRow
+            label="AI coding"
+            value={
+              data.aiCodingSeconds > 0
+                ? formatDuration(data.aiCodingSeconds)
+                : "—"
+            }
+          />
+          <FingerprintRow
+            label="Human coding"
+            value={
+              data.humanCodingSeconds > 0
+                ? formatDuration(data.humanCodingSeconds)
+                : "—"
+            }
+          />
         </div>
       </section>
 
@@ -597,14 +703,18 @@ function WrappedView({ data }: { data: WrappedData }) {
           <p className="panel-kicker">A year in chapters</p>
           <h2>Most active project each month</h2>
           <p className="muted panel-sub">
-            The project that got the most time in each month. This needs summaries/daily data (file import or API).
+            The project that got the most time in each month. This needs
+            summaries/daily data (file import or API).
           </p>
         </div>
         {data.projectsPerMonth.length === 0 ? (
           <div className="empty-months">
-            <p className="empty-months-title">No monthly breakdown available.</p>
+            <p className="empty-months-title">
+              No monthly breakdown available.
+            </p>
             <p className="muted">
-              Import a WakaTime <strong>summaries</strong> JSON (daily data) to see which project dominated each month.
+              Import a WakaTime <strong>summaries</strong> JSON (daily data) to
+              see which project dominated each month.
             </p>
           </div>
         ) : (
@@ -612,7 +722,9 @@ function WrappedView({ data }: { data: WrappedData }) {
             {data.projectsPerMonth.map((m) => (
               <div className="month-card" key={m.month}>
                 <p className="month-label">{m.label}</p>
-                <p className="month-project" title={m.project}>{m.project}</p>
+                <p className="month-project" title={m.project}>
+                  {m.project}
+                </p>
                 <p className="month-time">{m.text}</p>
               </div>
             ))}
@@ -624,11 +736,17 @@ function WrappedView({ data }: { data: WrappedData }) {
         <p className="wrapped-footer-brand">
           <span className="brand-mark small">W</span> wakawrapped
         </p>
-        <p className="muted">Made from your WakaTime data. Nothing is uploaded.</p>
+        <p className="muted">
+          Made from your WakaTime data. Nothing is uploaded.
+        </p>
       </footer>
 
       {storyOpen && (
-        <StoryViewer data={data} onClose={() => setStoryOpen(false)} onStatus={flashShare} />
+        <StoryViewer
+          data={data}
+          onClose={() => setStoryOpen(false)}
+          onStatus={flashShare}
+        />
       )}
     </main>
   );
@@ -643,14 +761,21 @@ function FingerprintRow({ label, value }: { label: string; value: string }) {
   );
 }
 
-function AiHumanSplit({ aiSeconds, humanSeconds }: { aiSeconds: number; humanSeconds: number }) {
+function AiHumanSplit({
+  aiSeconds,
+  humanSeconds,
+}: {
+  aiSeconds: number;
+  humanSeconds: number;
+}) {
   const total = aiSeconds + humanSeconds;
   if (total <= 0) {
     return (
       <div className="empty-months">
         <p className="empty-months-title">No AI vs human split found.</p>
         <p className="muted">
-          This shows up when your WakaTime data includes category totals like <strong>Coding</strong> and <strong>AI Coding</strong>.
+          This shows up when your WakaTime data includes category totals like{" "}
+          <strong>Coding</strong> and <strong>AI Coding</strong>.
         </p>
       </div>
     );
@@ -668,14 +793,20 @@ function AiHumanSplit({ aiSeconds, humanSeconds }: { aiSeconds: number; humanSec
           <span className="split-dot split-dot-human" />
           <div>
             <p className="split-label">Human coding</p>
-            <p className="split-value">{formatDuration(humanSeconds)} <span className="split-pct">({humanPct.toFixed(0)}%)</span></p>
+            <p className="split-value">
+              {formatDuration(humanSeconds)}{" "}
+              <span className="split-pct">({humanPct.toFixed(0)}%)</span>
+            </p>
           </div>
         </div>
         <div className="split-item">
           <span className="split-dot split-dot-ai" />
           <div>
             <p className="split-label">AI coding</p>
-            <p className="split-value">{formatDuration(aiSeconds)} <span className="split-pct">({aiPct.toFixed(0)}%)</span></p>
+            <p className="split-value">
+              {formatDuration(aiSeconds)}{" "}
+              <span className="split-pct">({aiPct.toFixed(0)}%)</span>
+            </p>
           </div>
         </div>
       </div>
@@ -688,23 +819,41 @@ function buildShareText(data: WrappedData): string {
     `WakaWrapped — ${data.periodLabel}`,
     `Total: ${data.totalText}`,
     `Daily average: ${data.dailyAverageText}`,
-    data.bestDay ? `Most active day: ${formatDate(data.bestDay.date)} (${data.bestDay.text})` : null,
-    data.topLanguage ? `Top language: ${data.topLanguage.name} (${formatDuration(data.topLanguage.total_seconds)})` : null,
-    data.topProject ? `Top project: ${data.topProject.name} (${formatDuration(data.topProject.total_seconds)})` : null,
-    data.topMachine ? `Top machine: ${data.topMachine.name} (${formatDuration(data.topMachine.total_seconds)})` : null,
-    data.humanCodingSeconds > 0 ? `Human coding: ${formatDuration(data.humanCodingSeconds)}` : null,
-    data.aiCodingSeconds > 0 ? `AI coding: ${formatDuration(data.aiCodingSeconds)}` : null,
+    data.bestDay
+      ? `Most active day: ${formatDate(data.bestDay.date)} (${data.bestDay.text})`
+      : null,
+    data.topLanguage
+      ? `Top language: ${data.topLanguage.name} (${formatDuration(data.topLanguage.total_seconds)})`
+      : null,
+    data.topProject
+      ? `Top project: ${data.topProject.name} (${formatDuration(data.topProject.total_seconds)})`
+      : null,
+    data.topMachine
+      ? `Top machine: ${data.topMachine.name} (${formatDuration(data.topMachine.total_seconds)})`
+      : null,
+    data.humanCodingSeconds > 0
+      ? `Human coding: ${formatDuration(data.humanCodingSeconds)}`
+      : null,
+    data.aiCodingSeconds > 0
+      ? `AI coding: ${formatDuration(data.aiCodingSeconds)}`
+      : null,
   ].filter(Boolean);
-  return lines.join('\n');
+  return lines.join("\n");
 }
 
 function safeFilePart(value: string): string {
-  return value.toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'wrap';
+  return (
+    value
+      .toLowerCase()
+      .replace(/[^a-z0-9]+/g, "-")
+      .replace(/^-|-$/g, "")
+      .slice(0, 40) || "wrap"
+  );
 }
 
 function downloadBlob(blob: Blob, filename: string) {
   const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
+  const a = document.createElement("a");
   a.href = url;
   a.download = filename;
   document.body.appendChild(a);
@@ -714,7 +863,15 @@ function downloadBlob(blob: Blob, filename: string) {
 }
 
 type StorySlide = {
-  kind: 'cover' | 'day' | 'language' | 'machine' | 'project' | 'languages' | 'coding' | 'months';
+  kind:
+  | "cover"
+  | "day"
+  | "language"
+  | "machine"
+  | "project"
+  | "languages"
+  | "coding"
+  | "months";
   kicker: string;
   title: string;
   value: string;
@@ -727,92 +884,111 @@ type StorySlide = {
 function buildStorySlides(data: WrappedData): StorySlide[] {
   const slides: StorySlide[] = [
     {
-      kind: 'cover',
-      kicker: 'YOUR WAKATIME WRAPPED',
-      title: `${data.username ? `@${data.username}'s` : 'Your'} coding year`,
+      kind: "cover",
+      kicker: "YOUR WAKATIME WRAPPED",
+      title: `${data.username ? `@${data.username}'s` : "Your"} coding year`,
       value: data.totalText,
       detail: `Total coding time • ${data.periodLabel}`,
-      tone: 'slide-cover',
-      color: '#D7F36A',
+      tone: "slide-cover",
+      color: "#D7F36A",
     },
     {
-      kind: 'day',
-      kicker: 'YOUR PEAK',
-      title: 'Most active day',
-      value: data.bestDay ? formatDate(data.bestDay.date) : 'No data yet',
-      detail: data.bestDay ? data.bestDay.text : 'Import summaries to find your peak day.',
-      tone: 'slide-pink',
-      color: '#FFB6D9',
+      kind: "day",
+      kicker: "YOUR PEAK",
+      title: "Most active day",
+      value: data.bestDay ? formatDate(data.bestDay.date) : "No data yet",
+      detail: data.bestDay
+        ? data.bestDay.text
+        : "Import summaries to find your peak day.",
+      tone: "slide-pink",
+      color: "#FFB6D9",
     },
     {
-      kind: 'language',
-      kicker: 'YOUR MAIN LANGUAGE',
-      title: 'Most used language',
-      value: data.topLanguage?.name || 'No data',
-      detail: data.topLanguage ? formatDuration(data.topLanguage.total_seconds) : 'Your languages will show up here.',
-      tone: 'slide-lime',
-      color: '#D7F36A',
+      kind: "language",
+      kicker: "YOUR MAIN LANGUAGE",
+      title: "Most used language",
+      value: data.topLanguage?.name || "No data",
+      detail: data.topLanguage
+        ? formatDuration(data.topLanguage.total_seconds)
+        : "Your languages will show up here.",
+      tone: "slide-lime",
+      color: "#D7F36A",
     },
     {
-      kind: 'machine',
-      kicker: 'YOUR BATTLE STATION',
-      title: 'Most used machine',
-      value: data.topMachine?.name || 'No data',
-      detail: data.topMachine ? formatDuration(data.topMachine.total_seconds) : 'The machine you coded on most.',
-      tone: 'slide-cyan',
-      color: '#7EE7E0',
+      kind: "machine",
+      kicker: "YOUR BATTLE STATION",
+      title: "Most used machine",
+      value: data.topMachine?.name || "No data",
+      detail: data.topMachine
+        ? formatDuration(data.topMachine.total_seconds)
+        : "The machine you coded on most.",
+      tone: "slide-cyan",
+      color: "#7EE7E0",
     },
     {
-      kind: 'project',
-      kicker: 'YOUR HOME BASE',
-      title: 'Most active project',
-      value: data.topProject?.name || 'No data',
-      detail: data.topProject ? formatDuration(data.topProject.total_seconds) : 'Your most active project overall.',
-      tone: 'slide-orange',
-      color: '#FFC48F',
+      kind: "project",
+      kicker: "YOUR HOME BASE",
+      title: "Most active project",
+      value: data.topProject?.name || "No data",
+      detail: data.topProject
+        ? formatDuration(data.topProject.total_seconds)
+        : "Your most active project overall.",
+      tone: "slide-orange",
+      color: "#FFC48F",
     },
   ];
 
   if (data.languages.length > 0) {
     slides.push({
-      kind: 'languages',
-      kicker: 'THE STACK',
-      title: 'Top languages',
+      kind: "languages",
+      kicker: "THE STACK",
+      title: "Top languages",
       value: data.languages[0].name,
       detail: `${data.languages.length} languages in your year`,
-      tone: 'slide-purple',
-      color: '#B89CFF',
-      list: data.languages.slice(0, 5).map((l) => ({ label: l.name, value: formatDuration(l.total_seconds) })),
+      tone: "slide-purple",
+      color: "#B89CFF",
+      list: data.languages.slice(0, 5).map((l) => ({
+        label: l.name,
+        value: formatDuration(l.total_seconds),
+      })),
     });
   }
 
   const splitTotal = data.aiCodingSeconds + data.humanCodingSeconds;
   if (splitTotal > 0) {
     slides.push({
-      kind: 'coding',
-      kicker: 'HOW YOU CODED',
-      title: 'AI vs human coding',
+      kind: "coding",
+      kicker: "HOW YOU CODED",
+      title: "AI vs human coding",
       value: formatDuration(data.humanCodingSeconds),
       detail: `Human coding • AI ${formatDuration(data.aiCodingSeconds)}`,
-      tone: 'slide-split',
-      color: '#7EE7E0',
+      tone: "slide-split",
+      color: "#7EE7E0",
       list: [
-        { label: 'Human coding', value: `${formatDuration(data.humanCodingSeconds)} (${Math.round((data.humanCodingSeconds / splitTotal) * 100)}%)` },
-        { label: 'AI coding', value: `${formatDuration(data.aiCodingSeconds)} (${Math.round((data.aiCodingSeconds / splitTotal) * 100)}%)` },
+        {
+          label: "Human coding",
+          value: `${formatDuration(data.humanCodingSeconds)} (${Math.round((data.humanCodingSeconds / splitTotal) * 100)}%)`,
+        },
+        {
+          label: "AI coding",
+          value: `${formatDuration(data.aiCodingSeconds)} (${Math.round((data.aiCodingSeconds / splitTotal) * 100)}%)`,
+        },
       ],
     });
   }
 
   if (data.projectsPerMonth.length > 0) {
     slides.push({
-      kind: 'months',
-      kicker: 'A YEAR IN CHAPTERS',
-      title: 'Project of each month',
+      kind: "months",
+      kicker: "A YEAR IN CHAPTERS",
+      title: "Project of each month",
       value: data.projectsPerMonth[0].project,
       detail: `${data.projectsPerMonth.length} months of coding`,
-      tone: 'slide-months',
-      color: '#FFB6D9',
-      list: data.projectsPerMonth.slice(0, 6).map((m) => ({ label: m.label, value: `${m.project} • ${m.text}` })),
+      tone: "slide-months",
+      color: "#FFB6D9",
+      list: data.projectsPerMonth
+        .slice(0, 6)
+        .map((m) => ({ label: m.label, value: `${m.project} • ${m.text}` })),
     });
   }
 
@@ -835,12 +1011,13 @@ function StoryViewer({
 
   useEffect(() => {
     function handleKey(event: KeyboardEvent) {
-      if (event.key === 'Escape') onClose();
-      else if (event.key === 'ArrowRight') setIndex((i) => Math.min(slides.length - 1, i + 1));
-      else if (event.key === 'ArrowLeft') setIndex((i) => Math.max(0, i - 1));
+      if (event.key === "Escape") onClose();
+      else if (event.key === "ArrowRight")
+        setIndex((i) => Math.min(slides.length - 1, i + 1));
+      else if (event.key === "ArrowLeft") setIndex((i) => Math.max(0, i - 1));
     }
-    window.addEventListener('keydown', handleKey);
-    return () => window.removeEventListener('keydown', handleKey);
+    window.addEventListener("keydown", handleKey);
+    return () => window.removeEventListener("keydown", handleKey);
   }, [onClose, slides.length]);
 
   function go(delta: number) {
@@ -850,11 +1027,21 @@ function StoryViewer({
   async function download() {
     setBusy(true);
     try {
-      const blob = await renderStorySlideImage(data, slide, index, slides.length);
-      downloadBlob(blob, `wakawrapped-story-${index + 1}-${safeFilePart(data.periodLabel)}.png`);
-      onStatus('Slide downloaded.');
+      const blob = await renderStorySlideImage(
+        data,
+        slide,
+        index,
+        slides.length,
+      );
+      downloadBlob(
+        blob,
+        `wakawrapped-story-${index + 1}-${safeFilePart(data.periodLabel)}.png`,
+      );
+      onStatus("Slide downloaded.");
     } catch (err) {
-      onStatus(err instanceof Error ? err.message : 'Could not download this slide.');
+      onStatus(
+        err instanceof Error ? err.message : "Could not download this slide.",
+      );
     } finally {
       setBusy(false);
     }
@@ -863,16 +1050,27 @@ function StoryViewer({
   async function share() {
     setBusy(true);
     try {
-      const blob = await renderStorySlideImage(data, slide, index, slides.length);
+      const blob = await renderStorySlideImage(
+        data,
+        slide,
+        index,
+        slides.length,
+      );
       const result = await shareBlob(
         blob,
         `wakawrapped-story-${index + 1}-${safeFilePart(data.periodLabel)}.png`,
         `My WakaTime Wrapped — ${slide.title}: ${slide.value}`,
       );
-      onStatus(result === 'shared' ? 'Slide shared.' : 'Sharing not supported here. Slide downloaded instead.');
+      onStatus(
+        result === "shared"
+          ? "Slide shared."
+          : "Sharing not supported here. Slide downloaded instead.",
+      );
     } catch (err) {
-      if (err instanceof DOMException && err.name === 'AbortError') return;
-      onStatus(err instanceof Error ? err.message : 'Could not share this slide.');
+      if (err instanceof DOMException && err.name === "AbortError") return;
+      onStatus(
+        err instanceof Error ? err.message : "Could not share this slide.",
+      );
     } finally {
       setBusy(false);
     }
@@ -895,7 +1093,7 @@ function StoryViewer({
               <button
                 key={i}
                 type="button"
-                className={`story-segment ${i <= index ? 'done' : ''}`}
+                className={`story-segment ${i <= index ? "done" : ""}`}
                 onClick={() => setIndex(i)}
                 aria-label={`Go to slide ${i + 1}`}
               />
@@ -903,12 +1101,21 @@ function StoryViewer({
           </div>
           <div className="story-heading">
             <span className="story-brand">wakawrapped</span>
-            <button className="story-close" onClick={onClose} aria-label="Close story">×</button>
+            <button
+              className="story-close"
+              onClick={onClose}
+              aria-label="Close story"
+            >
+              ×
+            </button>
           </div>
         </header>
 
         <div className="story-stage">
-          <article className={`story-slide ${slide.tone}`} key={`${slide.kind}-${index}`}>
+          <article
+            className={`story-slide ${slide.tone}`}
+            key={`${slide.kind}-${index}`}
+          >
             <div className="story-slide-body">
               <p className="story-kicker">{slide.kicker}</p>
               <h2 className="story-title">{slide.title}</h2>
@@ -925,7 +1132,9 @@ function StoryViewer({
                 </div>
               )}
             </div>
-            <p className="story-slide-footer">wakawrapped • {index + 1}/{slides.length}</p>
+            <p className="story-slide-footer">
+              wakawrapped • {index + 1}/{slides.length}
+            </p>
           </article>
 
           <button
@@ -947,10 +1156,24 @@ function StoryViewer({
         </div>
 
         <footer className="story-footer">
-          <span className="story-count">{index + 1} / {slides.length}</span>
+          <span className="story-count">
+            {index + 1} / {slides.length}
+          </span>
           <div className="story-actions">
-            <button className="story-action" onClick={() => void download()} disabled={busy}>Download</button>
-            <button className="story-action story-action-primary" onClick={() => void share()} disabled={busy}>Share</button>
+            <button
+              className="story-action"
+              onClick={() => void download()}
+              disabled={busy}
+            >
+              Download
+            </button>
+            <button
+              className="story-action story-action-primary"
+              onClick={() => void share()}
+              disabled={busy}
+            >
+              Share
+            </button>
           </div>
         </footer>
       </div>
@@ -958,15 +1181,23 @@ function StoryViewer({
   );
 }
 
-async function shareBlob(blob: Blob, filename: string, text: string): Promise<'shared' | 'downloaded'> {
-  const file = new File([blob], filename, { type: 'image/png' });
-  const shareData = { title: 'My WakaWrapped', text, files: [file] };
-  if (navigator.canShare && navigator.canShare(shareData) && typeof navigator.share === 'function') {
+async function shareBlob(
+  blob: Blob,
+  filename: string,
+  text: string,
+): Promise<"shared" | "downloaded"> {
+  const file = new File([blob], filename, { type: "image/png" });
+  const shareData = { title: "My WakaWrapped", text, files: [file] };
+  if (
+    navigator.canShare &&
+    navigator.canShare(shareData) &&
+    typeof navigator.share === "function"
+  ) {
     await navigator.share(shareData);
-    return 'shared';
+    return "shared";
   }
   downloadBlob(blob, filename);
-  return 'downloaded';
+  return "downloaded";
 }
 
 async function renderStorySlideImage(
@@ -977,21 +1208,21 @@ async function renderStorySlideImage(
 ): Promise<Blob> {
   const width = 1080;
   const height = 1920;
-  const canvas = document.createElement('canvas');
+  const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Could not create image canvas.');
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Could not create image canvas.");
 
   const bg = ctx.createLinearGradient(0, 0, width, height);
-  bg.addColorStop(0, '#0b0b0f');
-  bg.addColorStop(0.6, '#14141b');
-  bg.addColorStop(1, '#1a1418');
+  bg.addColorStop(0, "#0b0b0f");
+  bg.addColorStop(0.6, "#14141b");
+  bg.addColorStop(1, "#1a1418");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
-  glow(ctx, 100, 120, 460, 'rgba(215,243,106,0.16)');
-  glow(ctx, width - 100, 180, 380, 'rgba(255,126,184,0.14)');
-  glow(ctx, width * 0.75, height - 200, 460, 'rgba(126,231,224,0.10)');
+  glow(ctx, 100, 120, 460, "rgba(215,243,106,0.16)");
+  glow(ctx, width - 100, 180, 380, "rgba(255,126,184,0.14)");
+  glow(ctx, width * 0.75, height - 200, 460, "rgba(126,231,224,0.10)");
 
   const pad = 80;
   // progress bars
@@ -999,14 +1230,14 @@ async function renderStorySlideImage(
   const segW = (width - pad * 2 - segGap * (total - 1)) / total;
   for (let i = 0; i < total; i++) {
     roundRect(ctx, pad + i * (segW + segGap), 70, segW, 8, 999);
-    ctx.fillStyle = i <= index ? '#ffffff' : 'rgba(255,255,255,0.25)';
+    ctx.fillStyle = i <= index ? "#ffffff" : "rgba(255,255,255,0.25)";
     ctx.fill();
   }
 
   // brand
-  ctx.fillStyle = '#F6F3EE';
+  ctx.fillStyle = "#F6F3EE";
   ctx.font = '800 30px "Bricolage Grotesque", "DM Sans", sans-serif';
-  ctx.fillText('wakawrapped', pad, 150);
+  ctx.fillText("wakawrapped", pad, 150);
 
   // kicker
   ctx.fillStyle = slide.color;
@@ -1014,7 +1245,7 @@ async function renderStorySlideImage(
   ctx.fillText(slide.kicker.toUpperCase(), pad, 250);
 
   // title
-  ctx.fillStyle = '#A8A5B3';
+  ctx.fillStyle = "#A8A5B3";
   ctx.font = '500 44px "Bricolage Grotesque", "DM Sans", sans-serif';
   drawFittedText(ctx, slide.title, pad, 330, width - pad * 2, 44, 28);
 
@@ -1024,7 +1255,7 @@ async function renderStorySlideImage(
   wrapText(ctx, slide.value, pad, 500, width - pad * 2, 132);
 
   // detail
-  ctx.fillStyle = '#F6F3EE';
+  ctx.fillStyle = "#F6F3EE";
   ctx.font = '500 36px "DM Sans", sans-serif';
   wrapText(ctx, slide.detail, pad, 690, width - pad * 2, 48);
 
@@ -1035,84 +1266,114 @@ async function renderStorySlideImage(
     slide.list.slice(0, 6).forEach((item, i) => {
       const y = listY + i * rowH;
       roundRect(ctx, pad, y, width - pad * 2, 104, 24);
-      ctx.fillStyle = 'rgba(255,255,255,0.05)';
+      ctx.fillStyle = "rgba(255,255,255,0.05)";
       ctx.fill();
-      ctx.fillStyle = '#F6F3EE';
+      ctx.fillStyle = "#F6F3EE";
       ctx.font = '600 30px "DM Sans", sans-serif';
-      drawFittedText(ctx, item.label, pad + 30, y + 68, (width - pad * 2) * 0.52, 30, 20);
-      ctx.fillStyle = '#A8A5B3';
+      drawFittedText(
+        ctx,
+        item.label,
+        pad + 30,
+        y + 68,
+        (width - pad * 2) * 0.52,
+        30,
+        20,
+      );
+      ctx.fillStyle = "#A8A5B3";
       ctx.font = '500 26px "DM Sans", sans-serif';
-      drawFittedText(ctx, item.value, pad + (width - pad * 2) * 0.55, y + 68, (width - pad * 2) * 0.4, 26, 18);
+      drawFittedText(
+        ctx,
+        item.value,
+        pad + (width - pad * 2) * 0.55,
+        y + 68,
+        (width - pad * 2) * 0.4,
+        26,
+        18,
+      );
     });
   }
 
   // footer
-  ctx.fillStyle = '#6F6D7A';
+  ctx.fillStyle = "#6F6D7A";
   ctx.font = '500 26px "DM Sans", sans-serif';
-  ctx.fillText(`made with wakawrapped • ${data.username ? `@${data.username}` : 'your year'}`, pad, height - 80);
+  ctx.fillText(
+    `made with wakawrapped • ${data.username ? `@${data.username}` : "your year"}`,
+    pad,
+    height - 80,
+  );
 
   return await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {
-      if (!blob) reject(new Error('Could not export image.'));
+      if (!blob) reject(new Error("Could not export image."));
       else resolve(blob);
-    }, 'image/png');
+    }, "image/png");
   });
 }
 
 async function renderShareImage(data: WrappedData): Promise<Blob> {
   const width = 1080;
   const height = 1920;
-  const canvas = document.createElement('canvas');
+  const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
-  const ctx = canvas.getContext('2d');
-  if (!ctx) throw new Error('Could not create image canvas.');
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Could not create image canvas.");
 
   // background
   const bg = ctx.createLinearGradient(0, 0, width, height);
-  bg.addColorStop(0, '#0b0b0f');
-  bg.addColorStop(0.55, '#14141b');
-  bg.addColorStop(1, '#1a1418');
+  bg.addColorStop(0, "#0b0b0f");
+  bg.addColorStop(0.55, "#14141b");
+  bg.addColorStop(1, "#1a1418");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
 
   // glow blobs
-  glow(ctx, 120, 120, 420, 'rgba(215,243,106,0.18)');
-  glow(ctx, width - 120, 220, 340, 'rgba(255,126,184,0.16)');
-  glow(ctx, width * 0.7, height - 220, 420, 'rgba(126,231,224,0.10)');
+  glow(ctx, 120, 120, 420, "rgba(215,243,106,0.18)");
+  glow(ctx, width - 120, 220, 340, "rgba(255,126,184,0.16)");
+  glow(ctx, width * 0.7, height - 220, 420, "rgba(126,231,224,0.10)");
 
   const pad = 72;
   // brand
   roundRect(ctx, pad, 72, 64, 64, 20);
-  ctx.fillStyle = '#D7F36A';
+  ctx.fillStyle = "#D7F36A";
   ctx.fill();
-  ctx.fillStyle = '#111111';
+  ctx.fillStyle = "#111111";
   ctx.font = '800 38px "Bricolage Grotesque", "DM Sans", sans-serif';
-  ctx.fillText('W', pad + 20, 116);
-  ctx.fillStyle = '#F6F3EE';
+  ctx.fillText("W", pad + 20, 116);
+  ctx.fillStyle = "#F6F3EE";
   ctx.font = '800 42px "Bricolage Grotesque", "DM Sans", sans-serif';
-  ctx.fillText('wakawrapped', pad + 82, 116);
+  ctx.fillText("wakawrapped", pad + 82, 116);
 
-  ctx.fillStyle = '#D7F36A';
+  ctx.fillStyle = "#D7F36A";
   ctx.font = '700 22px "DM Sans", sans-serif';
-  ctx.fillText('YOUR WAKATIME WRAPPED', pad, 196);
+  ctx.fillText("YOUR WAKATIME WRAPPED", pad, 196);
 
-  ctx.fillStyle = '#A8A5B3';
+  ctx.fillStyle = "#A8A5B3";
   drawFittedText(
     ctx,
-    data.username ? `@${data.username}'s coding year` : 'Your coding year',
+    data.username ? `@${data.username}'s coding year` : "Your coding year",
     pad,
     252,
     width - pad * 2,
     38,
     24,
     500,
-    'display',
+    "display",
   );
 
-  ctx.fillStyle = '#F6F3EE';
-  drawFittedText(ctx, data.totalText, pad, 362, width - pad * 2, 104, 56, 800, 'display');
-  ctx.fillStyle = '#A8A5B3';
+  ctx.fillStyle = "#F6F3EE";
+  drawFittedText(
+    ctx,
+    data.totalText,
+    pad,
+    362,
+    width - pad * 2,
+    104,
+    56,
+    800,
+    "display",
+  );
+  ctx.fillStyle = "#A8A5B3";
   drawFittedText(
     ctx,
     `Total coding time • ${data.periodLabel}`,
@@ -1122,15 +1383,41 @@ async function renderShareImage(data: WrappedData): Promise<Blob> {
     28,
     18,
     500,
-    'sans',
+    "sans",
   );
 
   // stat cards
   const cards = [
-    { label: 'MOST ACTIVE DAY', value: data.bestDay ? formatDate(data.bestDay.date) : '—', detail: data.bestDay?.text || '', color: '#FFB6D9' },
-    { label: 'TOP LANGUAGE', value: data.topLanguage?.name || '—', detail: data.topLanguage ? formatDuration(data.topLanguage.total_seconds) : '', color: '#D7F36A' },
-    { label: 'TOP PROJECT', value: data.topProject?.name || '—', detail: data.topProject ? formatDuration(data.topProject.total_seconds) : '', color: '#FFC48F' },
-    { label: 'TOP MACHINE', value: data.topMachine?.name || '—', detail: data.topMachine ? formatDuration(data.topMachine.total_seconds) : '', color: '#9EEAE4' },
+    {
+      label: "MOST ACTIVE DAY",
+      value: data.bestDay ? formatDate(data.bestDay.date) : "—",
+      detail: data.bestDay?.text || "",
+      color: "#FFB6D9",
+    },
+    {
+      label: "TOP LANGUAGE",
+      value: data.topLanguage?.name || "—",
+      detail: data.topLanguage
+        ? formatDuration(data.topLanguage.total_seconds)
+        : "",
+      color: "#D7F36A",
+    },
+    {
+      label: "TOP PROJECT",
+      value: data.topProject?.name || "—",
+      detail: data.topProject
+        ? formatDuration(data.topProject.total_seconds)
+        : "",
+      color: "#FFC48F",
+    },
+    {
+      label: "TOP MACHINE",
+      value: data.topMachine?.name || "—",
+      detail: data.topMachine
+        ? formatDuration(data.topMachine.total_seconds)
+        : "",
+      color: "#9EEAE4",
+    },
   ];
   const gap = 24;
   const cardW = (width - pad * 2 - gap) / 2;
@@ -1144,21 +1431,51 @@ async function renderShareImage(data: WrappedData): Promise<Blob> {
     roundRect(ctx, x, y, cardW, cardH, 34);
     ctx.fillStyle = c.color;
     ctx.fill();
-    ctx.fillStyle = 'rgba(0,0,0,0.62)';
-    drawFittedText(ctx, c.label, x + 30, y + 46, cardW - 60, 20, 14, 700, 'sans');
-    ctx.fillStyle = '#111111';
-    drawFittedText(ctx, c.value, x + 30, y + 118, cardW - 60, 46, 24, 800, 'display');
-    ctx.fillStyle = 'rgba(0,0,0,0.68)';
-    drawFittedText(ctx, c.detail, x + 30, y + cardH - 40, cardW - 60, 24, 16, 500, 'sans');
+    ctx.fillStyle = "rgba(0,0,0,0.62)";
+    drawFittedText(
+      ctx,
+      c.label,
+      x + 30,
+      y + 46,
+      cardW - 60,
+      20,
+      14,
+      700,
+      "sans",
+    );
+    ctx.fillStyle = "#111111";
+    drawFittedText(
+      ctx,
+      c.value,
+      x + 30,
+      y + 118,
+      cardW - 60,
+      46,
+      24,
+      800,
+      "display",
+    );
+    ctx.fillStyle = "rgba(0,0,0,0.68)";
+    drawFittedText(
+      ctx,
+      c.detail,
+      x + 30,
+      y + cardH - 40,
+      cardW - 60,
+      24,
+      16,
+      500,
+      "sans",
+    );
   });
 
   // bottom panel
   const panelY = startY + cardH * 2 + gap + 30;
   const panelH = 560;
   roundRect(ctx, pad, panelY, width - pad * 2, panelH, 34);
-  ctx.fillStyle = 'rgba(255,255,255,0.05)';
+  ctx.fillStyle = "rgba(255,255,255,0.05)";
   ctx.fill();
-  ctx.strokeStyle = 'rgba(255,255,255,0.10)';
+  ctx.strokeStyle = "rgba(255,255,255,0.10)";
   ctx.lineWidth = 1;
   ctx.stroke();
 
@@ -1167,90 +1484,159 @@ async function renderShareImage(data: WrappedData): Promise<Blob> {
   const barW = width - pad * 2 - 72;
   const barH = 28;
 
-  ctx.fillStyle = '#D7F36A';
-  drawFittedText(ctx, 'AI VS HUMAN CODING', pad + 36, panelY + 52, barW, 20, 16, 700, 'sans');
+  ctx.fillStyle = "#D7F36A";
+  drawFittedText(
+    ctx,
+    "AI VS HUMAN CODING",
+    pad + 36,
+    panelY + 52,
+    barW,
+    20,
+    16,
+    700,
+    "sans",
+  );
 
   const totalSplit = data.aiCodingSeconds + data.humanCodingSeconds;
   const humanPct = totalSplit > 0 ? data.humanCodingSeconds / totalSplit : 0;
   const aiPct = totalSplit > 0 ? data.aiCodingSeconds / totalSplit : 0;
 
   roundRect(ctx, barX, barY, barW, barH, 999);
-  ctx.fillStyle = 'rgba(255,255,255,0.10)';
+  ctx.fillStyle = "rgba(255,255,255,0.10)";
   ctx.fill();
   if (totalSplit > 0) {
     roundRect(ctx, barX, barY, Math.max(0, barW * humanPct), barH, 999);
-    ctx.fillStyle = '#D7F36A';
+    ctx.fillStyle = "#D7F36A";
     ctx.fill();
     if (aiPct > 0) {
       const aiW = barW * aiPct;
       roundRect(ctx, barX + barW - aiW, barY, aiW, barH, 999);
-      ctx.fillStyle = '#7EE7E0';
+      ctx.fillStyle = "#7EE7E0";
       ctx.fill();
     }
   }
 
-  ctx.fillStyle = '#D7F36A';
+  ctx.fillStyle = "#D7F36A";
   drawFittedText(
     ctx,
-    `Human: ${data.humanCodingSeconds > 0 ? formatDuration(data.humanCodingSeconds) : '—'}`,
+    `Human: ${data.humanCodingSeconds > 0 ? formatDuration(data.humanCodingSeconds) : "—"}`,
     barX,
     barY + 92,
     barW,
     28,
     18,
     600,
-    'sans',
+    "sans",
   );
-  ctx.fillStyle = '#7EE7E0';
+  ctx.fillStyle = "#7EE7E0";
   drawFittedText(
     ctx,
-    `AI: ${data.aiCodingSeconds > 0 ? formatDuration(data.aiCodingSeconds) : '—'}`,
+    `AI: ${data.aiCodingSeconds > 0 ? formatDuration(data.aiCodingSeconds) : "—"}`,
     barX,
     barY + 136,
     barW,
     28,
     18,
     600,
-    'sans',
+    "sans",
   );
 
-  ctx.fillStyle = '#A8A5B3';
-  const avgLine = `Daily avg: ${data.dailyAverageText}${data.activeDays > 0 ? `   •   Active days: ${data.activeDays}` : ''}`;
-  drawFittedText(ctx, avgLine, barX, barY + 200, barW, 24, 16, 500, 'sans');
+  ctx.fillStyle = "#A8A5B3";
+  const avgLine = `Daily avg: ${data.dailyAverageText}${data.activeDays > 0 ? `   •   Active days: ${data.activeDays}` : ""}`;
+  drawFittedText(ctx, avgLine, barX, barY + 200, barW, 24, 16, 500, "sans");
 
-  const topLangs = data.languages.slice(0, 3).map((l) => l.name).join(' • ');
-  const topProjects = data.projects.slice(0, 2).map((p) => p.name).join(' • ');
-  ctx.fillStyle = '#F6F3EE';
-  drawFittedText(ctx, 'Top languages', barX, barY + 270, barW, 24, 18, 700, 'sans');
-  ctx.fillStyle = '#A8A5B3';
-  drawFittedText(ctx, topLangs || '—', barX, barY + 306, barW, 24, 16, 500, 'sans');
-  ctx.fillStyle = '#F6F3EE';
-  drawFittedText(ctx, 'Top projects', barX, barY + 356, barW, 24, 18, 700, 'sans');
-  ctx.fillStyle = '#A8A5B3';
-  drawFittedText(ctx, topProjects || '—', barX, barY + 392, barW, 24, 16, 500, 'sans');
+  const topLangs = data.languages
+    .slice(0, 3)
+    .map((l) => l.name)
+    .join(" • ");
+  const topProjects = data.projects
+    .slice(0, 2)
+    .map((p) => p.name)
+    .join(" • ");
+  ctx.fillStyle = "#F6F3EE";
+  drawFittedText(
+    ctx,
+    "Top languages",
+    barX,
+    barY + 270,
+    barW,
+    24,
+    18,
+    700,
+    "sans",
+  );
+  ctx.fillStyle = "#A8A5B3";
+  drawFittedText(
+    ctx,
+    topLangs || "—",
+    barX,
+    barY + 306,
+    barW,
+    24,
+    16,
+    500,
+    "sans",
+  );
+  ctx.fillStyle = "#F6F3EE";
+  drawFittedText(
+    ctx,
+    "Top projects",
+    barX,
+    barY + 356,
+    barW,
+    24,
+    18,
+    700,
+    "sans",
+  );
+  ctx.fillStyle = "#A8A5B3";
+  drawFittedText(
+    ctx,
+    topProjects || "—",
+    barX,
+    barY + 392,
+    barW,
+    24,
+    16,
+    500,
+    "sans",
+  );
 
   // footer
-  ctx.fillStyle = '#6F6D7A';
+  ctx.fillStyle = "#6F6D7A";
   ctx.font = '500 24px "DM Sans", sans-serif';
-  ctx.fillText('made with wakawrapped', pad, height - 72);
+  ctx.fillText("made with wakawrapped", pad, height - 72);
 
   return await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {
-      if (!blob) reject(new Error('Could not export image.'));
+      if (!blob) reject(new Error("Could not export image."));
       else resolve(blob);
-    }, 'image/png');
+    }, "image/png");
   });
 }
 
-function glow(ctx: CanvasRenderingContext2D, x: number, y: number, r: number, color: string) {
+function glow(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  r: number,
+  color: string,
+) {
   const g = ctx.createRadialGradient(x, y, 0, x, y, r);
   g.addColorStop(0, color);
-  g.addColorStop(1, 'rgba(0,0,0,0)');
+  g.addColorStop(1, "rgba(0,0,0,0)");
   ctx.fillStyle = g;
   ctx.fillRect(x - r, y - r, r * 2, r * 2);
 }
 
-function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: number, h: number, r: number) {
+function roundRect(
+  ctx: CanvasRenderingContext2D,
+  x: number,
+  y: number,
+  w: number,
+  h: number,
+  r: number,
+) {
   const rr = Math.min(r, w / 2, h / 2);
   ctx.beginPath();
   ctx.moveTo(x + rr, y);
@@ -1261,15 +1647,22 @@ function roundRect(ctx: CanvasRenderingContext2D, x: number, y: number, w: numbe
   ctx.closePath();
 }
 
-function wrapText(ctx: CanvasRenderingContext2D, text: string, x: number, y: number, maxWidth: number, lineHeight: number) {
-  const words = text.split(' ');
-  let line = '';
+function wrapText(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  x: number,
+  y: number,
+  maxWidth: number,
+  lineHeight: number,
+) {
+  const words = text.split(" ");
+  let line = "";
   let yy = y;
   for (let n = 0; n < words.length; n++) {
-    const test = line + words[n] + ' ';
+    const test = line + words[n] + " ";
     if (ctx.measureText(test).width > maxWidth && n > 0) {
       ctx.fillText(line.trim(), x, yy);
-      line = words[n] + ' ';
+      line = words[n] + " ";
       yy += lineHeight;
     } else {
       line = test;
@@ -1287,11 +1680,12 @@ function drawFittedText(
   startSize: number,
   minSize: number,
   weight: number | string = 800,
-  family: 'display' | 'sans' = 'display',
+  family: "display" | "sans" = "display",
 ) {
-  const fontFamily = family === 'display'
-    ? '"Bricolage Grotesque", "DM Sans", sans-serif'
-    : '"DM Sans", sans-serif';
+  const fontFamily =
+    family === "display"
+      ? '"Bricolage Grotesque", "DM Sans", sans-serif'
+      : '"DM Sans", sans-serif';
   let size = startSize;
   while (size > minSize) {
     ctx.font = `${weight} ${size}px ${fontFamily}`;
@@ -1302,7 +1696,7 @@ function drawFittedText(
   // Last-resort ellipsis only if text cannot fit at the minimum size.
   let out = text;
   while (ctx.measureText(out).width > maxWidth && out.length > 4) {
-    out = out.slice(0, -2) + '…';
+    out = out.slice(0, -2) + "…";
   }
   ctx.fillText(out, x, y);
 }

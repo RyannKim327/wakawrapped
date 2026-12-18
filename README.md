@@ -1,3 +1,32 @@
+# WakaWrapped
+
+A Spotify-Wrapped-style view of your WakaTime coding stats. Import a stats/summaries JSON file, paste JSON, or fetch from WakaTime.
+
+## WakaTime API notes
+
+The app follows the [WakaTime API v1](https://wakatime.com/developers) rules:
+
+- Base URL: `https://wakatime.com/api/v1`
+- Public profiles use `GET /users/{username}/stats`, which returns the user's configured public range. No API key or token is needed.
+- Requests go directly to WakaTime. WakaTime does **not** support CORS, so browsers may block these calls. Set `VITE_WAKATIME_API_BASE` (see `.env.example`) to your own server-side proxy if needed, or import a JSON file.
+- Shareable profile routes use the hash router: `#/u/<username>`.
+
+## Development
+
+```sh
+pnpm install
+pnpm dev
+```
+
+Build/lint:
+
+```sh
+pnpm run build
+pnpm run lint
+```
+
+---
+
 # React + TypeScript + Vite
 
 This template provides a minimal setup to get React working in Vite with HMR and some Oxlint rules.
