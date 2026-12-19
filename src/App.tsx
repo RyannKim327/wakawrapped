@@ -288,7 +288,7 @@ function App() {
                   <li>
                     Public profile stats endpoint:{" "}
                     <a
-                      href="https://wakatime.com/api/v1/users/RyannKim327/stats/last_year"
+                      href="https://wakatime.com/api/v1/users/current/stats/last_year"
                       target="_blank"
                       rel="noreferrer"
                     >
