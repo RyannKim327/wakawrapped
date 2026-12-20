@@ -19,6 +19,273 @@ type LoadState =
   | { status: "error"; message: string }
   | { status: "ready"; data: WrappedData };
 
+type ShareCardStyle = "current" | "compact";
+
+type CardThemeId =
+  | "default"
+  | "catppuccin-latte"
+  | "catppuccin-frappe"
+  | "catppuccin-macchiato"
+  | "catppuccin-mocha"
+  | "rose-pine"
+  | "rose-pine-moon"
+  | "rose-pine-dawn"
+  | "tokyo-night"
+  | "tokyo-night-storm"
+  | "tokyo-night-day";
+
+type CardTheme = {
+  id: CardThemeId;
+  name: string;
+  group: string;
+  light: boolean;
+  bg: string;
+  surface: string;
+  text: string;
+  muted: string;
+  ink: string;
+  accent: string;
+  day: string;
+  project: string;
+  ai: string;
+  border: string;
+};
+
+const CARD_THEMES: CardTheme[] = [
+  {
+    id: "default",
+    name: "WakaWrapped",
+    group: "Built-in",
+    light: false,
+    bg: "#121214",
+    surface: "#222225",
+    text: "#F5F5ED",
+    muted: "#B6B6B6",
+    ink: "#151515",
+    accent: "#D9F875",
+    day: "#FFB4D8",
+    project: "#FFC68D",
+    ai: "#A0E6E0",
+    border: "rgba(255,255,255,0.10)",
+  },
+  {
+    id: "catppuccin-latte",
+    name: "Catppuccin Latte",
+    group: "Catppuccin",
+    light: true,
+    bg: "#eff1f5",
+    surface: "#dce0e8",
+    text: "#4c4f69",
+    muted: "#6c6f85",
+    ink: "#4c4f69",
+    accent: "#40a02b",
+    day: "#ea76cb",
+    project: "#fe640b",
+    ai: "#179299",
+    border: "rgba(76,79,105,0.18)",
+  },
+  {
+    id: "catppuccin-frappe",
+    name: "Catppuccin Frappé",
+    group: "Catppuccin",
+    light: false,
+    bg: "#303446",
+    surface: "#414559",
+    text: "#c6d0f5",
+    muted: "#a5adce",
+    ink: "#232634",
+    accent: "#a6d189",
+    day: "#f4b8e4",
+    project: "#ef9f76",
+    ai: "#81c8be",
+    border: "rgba(198,208,245,0.14)",
+  },
+  {
+    id: "catppuccin-macchiato",
+    name: "Catppuccin Macchiato",
+    group: "Catppuccin",
+    light: false,
+    bg: "#24273a",
+    surface: "#363a4f",
+    text: "#cad3f5",
+    muted: "#a5adcb",
+    ink: "#181926",
+    accent: "#a6da95",
+    day: "#f5bde6",
+    project: "#f5a97f",
+    ai: "#8bd5ca",
+    border: "rgba(202,211,245,0.14)",
+  },
+  {
+    id: "catppuccin-mocha",
+    name: "Catppuccin Mocha",
+    group: "Catppuccin",
+    light: false,
+    bg: "#1e1e2e",
+    surface: "#313244",
+    text: "#cdd6f4",
+    muted: "#a6adc8",
+    ink: "#11111b",
+    accent: "#a6e3a1",
+    day: "#f5c2e7",
+    project: "#fab387",
+    ai: "#94e2d5",
+    border: "rgba(205,214,244,0.14)",
+  },
+  {
+    id: "rose-pine",
+    name: "Rosé Pine",
+    group: "Rosé Pine",
+    light: false,
+    bg: "#191724",
+    surface: "#26233a",
+    text: "#e0def4",
+    muted: "#908caa",
+    ink: "#191724",
+    accent: "#9ccfd8",
+    day: "#eb6f92",
+    project: "#f6c177",
+    ai: "#c4a7e7",
+    border: "rgba(224,222,244,0.12)",
+  },
+  {
+    id: "rose-pine-moon",
+    name: "Rosé Pine Moon",
+    group: "Rosé Pine",
+    light: false,
+    bg: "#232136",
+    surface: "#393552",
+    text: "#e0def4",
+    muted: "#908caa",
+    ink: "#232136",
+    accent: "#9ccfd8",
+    day: "#ea9a97",
+    project: "#f6c177",
+    ai: "#c4a7e7",
+    border: "rgba(224,222,244,0.12)",
+  },
+  {
+    id: "rose-pine-dawn",
+    name: "Rosé Pine Dawn",
+    group: "Rosé Pine",
+    light: true,
+    bg: "#faf4ed",
+    surface: "#f2e9e1",
+    text: "#575279",
+    muted: "#797593",
+    ink: "#575279",
+    accent: "#56949f",
+    day: "#b4637a",
+    project: "#ea9d34",
+    ai: "#907aa9",
+    border: "rgba(87,82,121,0.16)",
+  },
+  {
+    id: "tokyo-night",
+    name: "Tokyo Night",
+    group: "Tokyo Night",
+    light: false,
+    bg: "#1a1b26",
+    surface: "#24283b",
+    text: "#c0caf5",
+    muted: "#9aa5ce",
+    ink: "#1a1b26",
+    accent: "#9ece6a",
+    day: "#bb9af7",
+    project: "#ff9e64",
+    ai: "#7dcfff",
+    border: "rgba(192,202,245,0.12)",
+  },
+  {
+    id: "tokyo-night-storm",
+    name: "Tokyo Night Storm",
+    group: "Tokyo Night",
+    light: false,
+    bg: "#24283b",
+    surface: "#2f3549",
+    text: "#c0caf5",
+    muted: "#a9b1d6",
+    ink: "#1a1b26",
+    accent: "#9ece6a",
+    day: "#bb9af7",
+    project: "#ff9e64",
+    ai: "#7dcfff",
+    border: "rgba(192,202,245,0.14)",
+  },
+  {
+    id: "tokyo-night-day",
+    name: "Tokyo Night Day",
+    group: "Tokyo Night",
+    light: true,
+    bg: "#e1e2e7",
+    surface: "#d0d5e3",
+    text: "#3760bf",
+    muted: "#6172b0",
+    ink: "#3760bf",
+    accent: "#587539",
+    day: "#9854f1",
+    project: "#b15c00",
+    ai: "#007197",
+    border: "rgba(55,96,191,0.18)",
+  },
+];
+
+const CARD_THEME_MAP = Object.fromEntries(
+  CARD_THEMES.map((theme) => [theme.id, theme]),
+) as Record<CardThemeId, CardTheme>;
+
+const CARD_THEME_GROUPS = CARD_THEMES.reduce<{ group: string; themes: CardTheme[] }[]>(
+  (groups, theme) => {
+    const last = groups[groups.length - 1];
+    if (last && last.group === theme.group) last.themes.push(theme);
+    else groups.push({ group: theme.group, themes: [theme] });
+    return groups;
+  },
+  [],
+);
+
+function getCardTheme(id: CardThemeId): CardTheme {
+  return CARD_THEME_MAP[id] ?? CARD_THEME_MAP.default;
+}
+
+function hexToRgbChannels(hex: string): [number, number, number] {
+  const value = hex.replace("#", "");
+  return [
+    parseInt(value.slice(0, 2), 16),
+    parseInt(value.slice(2, 4), 16),
+    parseInt(value.slice(4, 6), 16),
+  ];
+}
+
+function hexToRgba(hex: string, alpha: number): string {
+  const [r, g, b] = hexToRgbChannels(hex);
+  return `rgba(${r},${g},${b},${alpha})`;
+}
+
+function mixHex(colorA: string, colorB: string, amountOfB: number): string {
+  const a = hexToRgbChannels(colorA);
+  const b = hexToRgbChannels(colorB);
+  const channel = (index: number) =>
+    Math.round(a[index] * (1 - amountOfB) + b[index] * amountOfB)
+      .toString(16)
+      .padStart(2, "0");
+  return `#${channel(0)}${channel(1)}${channel(2)}`;
+}
+
+// Dark palettes keep the guide's bright pastel cards with dark ink; light
+// palettes mix each accent into the base so cards stay pastel behind dark text.
+function themeCardFill(theme: CardTheme, color: string): string {
+  return theme.light ? mixHex(color, theme.bg, 0.72) : color;
+}
+
+function themeCardInk(theme: CardTheme): string {
+  return theme.light ? theme.text : theme.ink;
+}
+
+function themeBadgeInk(theme: CardTheme): string {
+  return theme.light ? theme.bg : theme.ink;
+}
+
 const DEMO: WrappedData = {
   sourceLabel: "Demo data",
   username: "you",
@@ -358,6 +625,19 @@ function WrappedView({ data }: { data: WrappedData }) {
   const maxProject = topProjects[0]?.total_seconds || 1;
   const [shareStatus, setShareStatus] = useState<string>("");
   const [storyOpen, setStoryOpen] = useState(false);
+  const [cardStyle, setCardStyle] = useState<ShareCardStyle>("current");
+  const [cardTheme, setCardTheme] = useState<CardThemeId>("default");
+  const [exporting, setExporting] = useState<"download" | "copy" | null>(null);
+  const shareStatusTimer = useRef<number | null>(null);
+  const activeTheme = getCardTheme(cardTheme);
+
+  useEffect(() => {
+    return () => {
+      if (shareStatusTimer.current !== null) {
+        window.clearTimeout(shareStatusTimer.current);
+      }
+    };
+  }, []);
 
   const highlights = useMemo(() => {
     const items: {
@@ -410,37 +690,60 @@ function WrappedView({ data }: { data: WrappedData }) {
     }
   }
 
+  function shareFilename(style: ShareCardStyle, themeId: CardThemeId) {
+    const themePart = themeId === "default" ? "" : `${themeId}-`;
+    return `wakawrapped-${style === "compact" ? "compact-" : ""}${themePart}${safeFilePart(data.periodLabel)}.png`;
+  }
+
   async function handleDownloadImage() {
+    if (exporting) return;
+    setExporting("download");
+    flashShare("Preparing your image…");
     try {
-      const blob = await renderShareImage(data);
-      downloadBlob(blob, `wakawrapped-${safeFilePart(data.periodLabel)}.png`);
-      flashShare("Image downloaded (1080×1920).");
+      const blob = await renderShareImage(data, cardStyle, cardTheme);
+      downloadBlob(blob, shareFilename(cardStyle, cardTheme));
+      flashShare(`Image downloaded (${cardStyle}, ${cardTheme}, 1080×1920).`);
     } catch (err) {
       flashShare(
         err instanceof Error ? err.message : "Could not create image.",
       );
+    } finally {
+      setExporting(null);
     }
   }
 
   async function handleCopyImage() {
+    if (exporting) return;
+    setExporting("copy");
+    flashShare("Preparing your image…");
     try {
-      const blob = await renderShareImage(data);
+      const blob = await renderShareImage(data, cardStyle, cardTheme);
       if (navigator.clipboard && "ClipboardItem" in window) {
         const item = new ClipboardItem({ "image/png": blob });
         await navigator.clipboard.write([item]);
-        flashShare("Image copied to clipboard (1080×1920)!");
+        flashShare(
+          `Image copied to clipboard (${cardStyle}, ${cardTheme}, 1080×1920)!`,
+        );
       } else {
-        downloadBlob(blob, `wakawrapped-${safeFilePart(data.periodLabel)}.png`);
+        downloadBlob(blob, shareFilename(cardStyle, cardTheme));
         flashShare("Clipboard image not supported here. Downloaded instead.");
       }
     } catch (err) {
       flashShare(err instanceof Error ? err.message : "Could not copy image.");
+    } finally {
+      setExporting(null);
     }
   }
 
   function flashShare(msg: string) {
+    if (shareStatusTimer.current !== null) {
+      window.clearTimeout(shareStatusTimer.current);
+    }
     setShareStatus(msg);
-    window.setTimeout(() => setShareStatus(""), 2400);
+    shareStatusTimer.current = window.setTimeout(
+      () => setShareStatus(""),
+      2400,
+    );
   }
 
   return (
@@ -473,40 +776,213 @@ function WrappedView({ data }: { data: WrappedData }) {
             )}
           </div>
 
-          <div className="share-row">
-            <button
-              className="primary-btn share-btn"
-              onClick={() => setStoryOpen(true)}
-            >
-              Open story
-            </button>
-            <button
-              className="secondary-btn share-btn"
-              onClick={() => void handleCopyImage()}
-            >
-              Copy image (9:16)
-            </button>
-            <button
-              className="secondary-btn share-btn"
-              onClick={() => void handleDownloadImage()}
-            >
-              Download image (9:16)
-            </button>
-            <button
-              className="ghost-btn share-btn"
-              onClick={() => void handleCopySummary()}
-            >
-              Copy summary
-            </button>
+          <section className="share-panel" aria-label="Share and export">
+            <div className="share-panel-top">
+              <div className="share-panel-intro">
+                <h2 className="share-panel-title">Share your wrap</h2>
+                <p className="share-panel-subtitle">
+                  1080 × 1920 · ready for stories
+                </p>
+              </div>
+              <div className="share-controls">
+                <label className="share-control">
+                  <span className="share-control-label">Image layout</span>
+                  <span className="share-select-wrap">
+                    <select
+                      className="card-style-select"
+                      value={cardStyle}
+                      onChange={(e) =>
+                        setCardStyle(e.target.value as ShareCardStyle)
+                      }
+                    >
+                      <option value="current">Current</option>
+                      <option value="compact">Compact</option>
+                    </select>
+                    <svg
+                      className="share-select-chevron"
+                      viewBox="0 0 20 20"
+                      aria-hidden="true"
+                    >
+                      <path
+                        d="m5 7.5 5 5 5-5"
+                        fill="none"
+                        stroke="currentColor"
+                        strokeWidth="1.8"
+                        strokeLinecap="round"
+                        strokeLinejoin="round"
+                      />
+                    </svg>
+                  </span>
+                </label>
+                <label className="share-control">
+                  <span className="share-control-label">Theme</span>
+                  <span className="share-theme-field">
+                    <span
+                      className="theme-preview"
+                      style={{
+                        background: `linear-gradient(135deg, ${activeTheme.accent} 0 25%, ${activeTheme.day} 25% 50%, ${activeTheme.project} 50% 75%, ${activeTheme.ai} 75% 100%)`,
+                      }}
+                      aria-hidden="true"
+                    />
+                    <span className="share-select-wrap">
+                      <select
+                        className="card-style-select"
+                        value={cardTheme}
+                        onChange={(e) =>
+                          setCardTheme(e.target.value as CardThemeId)
+                        }
+                      >
+                        {CARD_THEME_GROUPS.map((group) => (
+                          <optgroup key={group.group} label={group.group}>
+                            {group.themes.map((theme) => (
+                              <option key={theme.id} value={theme.id}>
+                                {theme.name}
+                              </option>
+                            ))}
+                          </optgroup>
+                        ))}
+                      </select>
+                      <svg
+                        className="share-select-chevron"
+                        viewBox="0 0 20 20"
+                        aria-hidden="true"
+                      >
+                        <path
+                          d="m5 7.5 5 5 5-5"
+                          fill="none"
+                          stroke="currentColor"
+                          strokeWidth="1.8"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </svg>
+                    </span>
+                  </span>
+                </label>
+              </div>
+            </div>
+            <div className="share-actions">
+              <button
+                className="primary-btn share-btn"
+                onClick={() => void handleDownloadImage()}
+                disabled={exporting !== null}
+              >
+                <svg
+                  className="btn-icon"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M12 4v11m0 0 4-4m-4 4-4-4M5 20h14"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                    strokeLinejoin="round"
+                  />
+                </svg>
+                {exporting === "download" ? "Preparing…" : "Download PNG"}
+              </button>
+              <button
+                className="secondary-btn share-btn"
+                onClick={() => void handleCopyImage()}
+                disabled={exporting !== null}
+              >
+                <svg
+                  className="btn-icon"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <rect
+                    x="9"
+                    y="9"
+                    width="11"
+                    height="11"
+                    rx="2.5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                  />
+                  <path
+                    d="M15 5.5A2.5 2.5 0 0 0 12.5 3H6.5A2.5 2.5 0 0 0 4 5.5v6A2.5 2.5 0 0 0 6.5 14"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                  />
+                </svg>
+                {exporting === "copy" ? "Preparing…" : "Copy image"}
+              </button>
+              <button
+                className="ghost-btn share-btn"
+                onClick={() => setStoryOpen(true)}
+              >
+                <svg
+                  className="btn-icon"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <circle
+                    cx="12"
+                    cy="12"
+                    r="9"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                  />
+                  <path
+                    d="M10 8.5v7l5.5-3.5L10 8.5Z"
+                    fill="currentColor"
+                  />
+                </svg>
+                Open story
+              </button>
+              <button
+                className="ghost-btn share-btn"
+                onClick={() => void handleCopySummary()}
+              >
+                <svg
+                  className="btn-icon"
+                  viewBox="0 0 24 24"
+                  aria-hidden="true"
+                >
+                  <path
+                    d="M8 7h8M8 11h8M8 15h5"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                    strokeLinecap="round"
+                  />
+                  <rect
+                    x="4"
+                    y="4"
+                    width="16"
+                    height="16"
+                    rx="3"
+                    fill="none"
+                    stroke="currentColor"
+                    strokeWidth="1.8"
+                  />
+                </svg>
+                Copy summary
+              </button>
+            </div>
             {shareStatus && (
-              <span className="share-status" role="status">
+              <p
+                className="share-status"
+                role="status"
+                aria-live="polite"
+              >
                 {shareStatus}
-              </span>
+              </p>
             )}
-          </div>
+            <p className="share-panel-note">
+              Compact follows the Facebook Story design guide. Current keeps
+              the original four-card layout.
+            </p>
+          </section>
           <p className="share-note muted">
-            Copy/Download image exports a 9:16 vertical PNG (1080×1920). “Open
-            story” shows your wrap as slides with Next/Previous.
+            “Open story” shows your wrap as slides with Next/Previous.
           </p>
 
           <p className="source-note">Source: {data.sourceLabel}</p>
@@ -1206,8 +1682,8 @@ async function renderStorySlideImage(
   index: number,
   total: number,
 ): Promise<Blob> {
-  const width = 1080;
-  const height = 1920;
+  const width = STORY_WIDTH;
+  const height = STORY_HEIGHT;
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
@@ -1220,16 +1696,16 @@ async function renderStorySlideImage(
   bg.addColorStop(1, "#1a1418");
   ctx.fillStyle = bg;
   ctx.fillRect(0, 0, width, height);
-  glow(ctx, 100, 120, 460, "rgba(215,243,106,0.16)");
-  glow(ctx, width - 100, 180, 380, "rgba(255,126,184,0.14)");
-  glow(ctx, width * 0.75, height - 200, 460, "rgba(126,231,224,0.10)");
+  glow(ctx, 100, 320, 460, "rgba(215,243,106,0.16)");
+  glow(ctx, width - 100, 380, 380, "rgba(255,126,184,0.14)");
+  glow(ctx, width * 0.75, height - 260, 460, "rgba(126,231,224,0.10)");
 
-  const pad = 80;
-  // progress bars
+  const pad = STORY_PAD;
+  // progress bars, below the profile overlay
   const segGap = 10;
   const segW = (width - pad * 2 - segGap * (total - 1)) / total;
   for (let i = 0; i < total; i++) {
-    roundRect(ctx, pad + i * (segW + segGap), 70, segW, 8, 999);
+    roundRect(ctx, pad + i * (segW + segGap), STORY_SAFE_TOP + 12, segW, 8, 999);
     ctx.fillStyle = i <= index ? "#ffffff" : "rgba(255,255,255,0.25)";
     ctx.fill();
   }
@@ -1237,35 +1713,45 @@ async function renderStorySlideImage(
   // brand
   ctx.fillStyle = "#F6F3EE";
   ctx.font = '800 30px "Bricolage Grotesque", "DM Sans", sans-serif';
-  ctx.fillText("wakawrapped", pad, 150);
+  ctx.fillText("wakawrapped", pad, STORY_SAFE_TOP + 88);
 
   // kicker
   ctx.fillStyle = slide.color;
   ctx.font = '700 24px "DM Sans", sans-serif';
-  ctx.fillText(slide.kicker.toUpperCase(), pad, 250);
+  ctx.fillText(slide.kicker.toUpperCase(), pad, STORY_SAFE_TOP + 158);
 
   // title
   ctx.fillStyle = "#A8A5B3";
   ctx.font = '500 44px "Bricolage Grotesque", "DM Sans", sans-serif';
-  drawFittedText(ctx, slide.title, pad, 330, width - pad * 2, 44, 28);
+  drawFittedText(ctx, slide.title, pad, STORY_SAFE_TOP + 224, width - pad * 2, 44, 28);
 
-  // value
+  // value: shrink until it fits in at most two lines
+  let valueSize = 128;
+  let valueLines: string[] = [];
+  for (; valueSize >= 64; valueSize -= 4) {
+    ctx.font = `800 ${valueSize}px "Bricolage Grotesque", "DM Sans", sans-serif`;
+    valueLines = wrapTextLines(ctx, slide.value, width - pad * 2);
+    if (valueLines.length <= 2) break;
+  }
   ctx.fillStyle = slide.color;
-  ctx.font = '800 128px "Bricolage Grotesque", "DM Sans", sans-serif';
-  wrapText(ctx, slide.value, pad, 500, width - pad * 2, 132);
+  ctx.font = `800 ${valueSize}px "Bricolage Grotesque", "DM Sans", sans-serif`;
+  const valueLineHeight = Math.round(valueSize * 1.05);
+  valueLines.forEach((line, i) => {
+    ctx.fillText(line, pad, STORY_SAFE_TOP + 348 + i * valueLineHeight);
+  });
 
   // detail
   ctx.fillStyle = "#F6F3EE";
   ctx.font = '500 36px "DM Sans", sans-serif';
-  wrapText(ctx, slide.detail, pad, 690, width - pad * 2, 48);
+  wrapText(ctx, slide.detail, pad, STORY_SAFE_TOP + 538, width - pad * 2, 48);
 
   // list
   if (slide.list && slide.list.length > 0) {
-    const listY = 850;
-    const rowH = 130;
+    const listY = STORY_SAFE_TOP + 626;
+    const rowH = 100;
     slide.list.slice(0, 6).forEach((item, i) => {
       const y = listY + i * rowH;
-      roundRect(ctx, pad, y, width - pad * 2, 104, 24);
+      roundRect(ctx, pad, y, width - pad * 2, 82, 22);
       ctx.fillStyle = "rgba(255,255,255,0.05)";
       ctx.fill();
       ctx.fillStyle = "#F6F3EE";
@@ -1274,7 +1760,7 @@ async function renderStorySlideImage(
         ctx,
         item.label,
         pad + 30,
-        y + 68,
+        y + 52,
         (width - pad * 2) * 0.52,
         30,
         20,
@@ -1285,7 +1771,7 @@ async function renderStorySlideImage(
         ctx,
         item.value,
         pad + (width - pad * 2) * 0.55,
-        y + 68,
+        y + 52,
         (width - pad * 2) * 0.4,
         26,
         18,
@@ -1293,13 +1779,13 @@ async function renderStorySlideImage(
     });
   }
 
-  // footer
+  // footer, still above the reply bar
   ctx.fillStyle = "#6F6D7A";
   ctx.font = '500 26px "DM Sans", sans-serif';
   ctx.fillText(
     `made with wakawrapped • ${data.username ? `@${data.username}` : "your year"}`,
     pad,
-    height - 80,
+    STORY_SAFE_BOTTOM - 16,
   );
 
   return await new Promise<Blob>((resolve, reject) => {
@@ -1310,89 +1796,177 @@ async function renderStorySlideImage(
   });
 }
 
-async function renderShareImage(data: WrappedData): Promise<Blob> {
-  const width = 1080;
-  const height = 1920;
+const STORY_WIDTH = 1080;
+const STORY_HEIGHT = 1920;
+const STORY_PAD = 80;
+// ref.py keeps every story element inside these bounds: the top ~250 px sits
+// under Facebook's profile overlay and the bottom ~340 px under the reply bar.
+const STORY_SAFE_TOP = 262;
+const STORY_SAFE_BOTTOM = 1536;
+
+async function renderCurrentShareImage(
+  data: WrappedData,
+  theme: CardTheme,
+): Promise<Blob> {
+  const width = STORY_WIDTH;
+  const height = STORY_HEIGHT;
   const canvas = document.createElement("canvas");
   canvas.width = width;
   canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Could not create image canvas.");
+  const context: CanvasRenderingContext2D = ctx;
+
+  const isDefault = theme.id === "default";
+  const accent = isDefault ? "#D7F36A" : theme.accent;
+  const accentCard = isDefault ? accent : themeCardFill(theme, theme.accent);
+  const dayColor = isDefault ? "#FFB6D9" : themeCardFill(theme, theme.day);
+  const projectColor = isDefault
+    ? "#FFC48F"
+    : themeCardFill(theme, theme.project);
+  const aiColor = isDefault ? "#7EE7E0" : theme.ai;
+  const aiCard = isDefault ? aiColor : themeCardFill(theme, theme.ai);
+  const cardInk = isDefault ? "#111111" : themeCardInk(theme);
+  const cardLabel = isDefault ? "rgba(0,0,0,0.62)" : hexToRgba(cardInk, 0.62);
+  const cardDetail = isDefault ? "rgba(0,0,0,0.68)" : hexToRgba(cardInk, 0.68);
+  const text = isDefault ? "#F6F3EE" : theme.text;
+  const muted = isDefault ? "#A8A5B3" : theme.muted;
+  const footerColor = isDefault ? "#6F6D7A" : theme.muted;
+  const badgeInk = isDefault ? "#111111" : themeBadgeInk(theme);
+  const trackColor = theme.light
+    ? "rgba(0,0,0,0.10)"
+    : "rgba(255,255,255,0.10)";
+  const panelFill = isDefault
+    ? "rgba(255,255,255,0.05)"
+    : theme.light
+      ? "rgba(255,255,255,0.55)"
+      : hexToRgba(theme.surface, 0.72);
+  const panelStroke = isDefault ? "rgba(255,255,255,0.10)" : theme.border;
 
   // background
-  const bg = ctx.createLinearGradient(0, 0, width, height);
-  bg.addColorStop(0, "#0b0b0f");
-  bg.addColorStop(0.55, "#14141b");
-  bg.addColorStop(1, "#1a1418");
-  ctx.fillStyle = bg;
+  if (isDefault) {
+    const bg = ctx.createLinearGradient(0, 0, width, height);
+    bg.addColorStop(0, "#0b0b0f");
+    bg.addColorStop(0.55, "#14141b");
+    bg.addColorStop(1, "#1a1418");
+    ctx.fillStyle = bg;
+  } else {
+    const bg = ctx.createLinearGradient(0, 0, width, height);
+    bg.addColorStop(0, theme.bg);
+    bg.addColorStop(0.55, mixHex(theme.bg, theme.surface, 0.55));
+    bg.addColorStop(1, mixHex(theme.bg, theme.accent, 0.10));
+    ctx.fillStyle = bg;
+  }
   ctx.fillRect(0, 0, width, height);
 
-  // glow blobs
-  glow(ctx, 120, 120, 420, "rgba(215,243,106,0.18)");
-  glow(ctx, width - 120, 220, 340, "rgba(255,126,184,0.16)");
-  glow(ctx, width * 0.7, height - 220, 420, "rgba(126,231,224,0.10)");
+  // decorative glows may bleed into the overlays; content never does
+  const glowAlpha = theme.light ? 0.18 : 0.2;
+  glow(
+    ctx,
+    120,
+    320,
+    420,
+    isDefault
+      ? "rgba(215,243,106,0.20)"
+      : hexToRgba(theme.accent, glowAlpha),
+  );
+  glow(
+    ctx,
+    width - 120,
+    380,
+    360,
+    isDefault
+      ? "rgba(255,126,184,0.16)"
+      : hexToRgba(theme.day, glowAlpha * 0.8),
+  );
+  glow(
+    ctx,
+    width * 0.68,
+    height - 260,
+    420,
+    isDefault
+      ? "rgba(126,231,224,0.12)"
+      : hexToRgba(theme.ai, glowAlpha * 0.6),
+  );
 
-  const pad = 72;
-  // brand
-  roundRect(ctx, pad, 72, 64, 64, 20);
-  ctx.fillStyle = "#D7F36A";
+  const pad = STORY_PAD;
+  const headerY = STORY_SAFE_TOP + 50;
+
+  // brand + period, both below the profile overlay
+  roundRect(ctx, pad, headerY - 42, 58, 58, 18);
+  ctx.fillStyle = accent;
   ctx.fill();
-  ctx.fillStyle = "#111111";
-  ctx.font = '800 38px "Bricolage Grotesque", "DM Sans", sans-serif';
-  ctx.fillText("W", pad + 20, 116);
-  ctx.fillStyle = "#F6F3EE";
-  ctx.font = '800 42px "Bricolage Grotesque", "DM Sans", sans-serif';
-  ctx.fillText("wakawrapped", pad + 82, 116);
+  ctx.fillStyle = badgeInk;
+  ctx.font = '800 36px "Bricolage Grotesque", "DM Sans", sans-serif';
+  ctx.fillText("W", pad + 17, headerY + 1);
+  ctx.fillStyle = text;
+  ctx.font = '800 40px "Bricolage Grotesque", "DM Sans", sans-serif';
+  ctx.fillText("wakawrapped", pad + 74, headerY);
+  ctx.fillStyle = muted;
+  drawFittedText(
+    ctx,
+    data.periodLabel.toUpperCase(),
+    width - pad,
+    headerY,
+    width - pad * 2 - 360,
+    28,
+    20,
+    700,
+    "sans",
+    "right",
+  );
 
-  ctx.fillStyle = "#D7F36A";
+  // hook: who, then the hero number
+  ctx.fillStyle = accent;
   ctx.font = '700 22px "DM Sans", sans-serif';
-  ctx.fillText("YOUR WAKATIME WRAPPED", pad, 196);
+  ctx.fillText("YOUR WAKATIME WRAPPED", pad, 392);
 
-  ctx.fillStyle = "#A8A5B3";
+  ctx.fillStyle = muted;
   drawFittedText(
     ctx,
     data.username ? `@${data.username}'s coding year` : "Your coding year",
     pad,
-    252,
+    440,
     width - pad * 2,
-    38,
-    24,
+    40,
+    26,
     500,
     "display",
   );
 
-  ctx.fillStyle = "#F6F3EE";
+  ctx.fillStyle = text;
   drawFittedText(
     ctx,
     data.totalText,
     pad,
-    362,
+    566,
     width - pad * 2,
-    104,
-    56,
+    116,
+    64,
     800,
     "display",
   );
-  ctx.fillStyle = "#A8A5B3";
+
+  ctx.fillStyle = muted;
   drawFittedText(
     ctx,
     `Total coding time • ${data.periodLabel}`,
     pad,
-    430,
+    610,
     width - pad * 2,
-    28,
-    18,
+    24,
+    16,
     500,
     "sans",
   );
 
-  // stat cards
+  // four highlight tiles, sized for a phone screen
   const cards = [
     {
       label: "MOST ACTIVE DAY",
       value: data.bestDay ? formatDate(data.bestDay.date) : "—",
       detail: data.bestDay?.text || "",
-      color: "#FFB6D9",
+      color: dayColor,
     },
     {
       label: "TOP LANGUAGE",
@@ -1400,7 +1974,7 @@ async function renderShareImage(data: WrappedData): Promise<Blob> {
       detail: data.topLanguage
         ? formatDuration(data.topLanguage.total_seconds)
         : "",
-      color: "#D7F36A",
+      color: accentCard,
     },
     {
       label: "TOP PROJECT",
@@ -1408,7 +1982,7 @@ async function renderShareImage(data: WrappedData): Promise<Blob> {
       detail: data.topProject
         ? formatDuration(data.topProject.total_seconds)
         : "",
-      color: "#FFC48F",
+      color: projectColor,
     },
     {
       label: "TOP MACHINE",
@@ -1416,52 +1990,52 @@ async function renderShareImage(data: WrappedData): Promise<Blob> {
       detail: data.topMachine
         ? formatDuration(data.topMachine.total_seconds)
         : "",
-      color: "#9EEAE4",
+      color: aiCard,
     },
   ];
-  const gap = 24;
+  const gap = 20;
   const cardW = (width - pad * 2 - gap) / 2;
-  const cardH = 260;
-  const startY = 500;
+  const cardH = 196;
+  const startY = 648;
   cards.forEach((c, i) => {
     const col = i % 2;
     const row = Math.floor(i / 2);
     const x = pad + col * (cardW + gap);
     const y = startY + row * (cardH + gap);
-    roundRect(ctx, x, y, cardW, cardH, 34);
+    roundRect(ctx, x, y, cardW, cardH, 30);
     ctx.fillStyle = c.color;
     ctx.fill();
-    ctx.fillStyle = "rgba(0,0,0,0.62)";
+    ctx.fillStyle = cardLabel;
     drawFittedText(
       ctx,
       c.label,
-      x + 30,
-      y + 46,
-      cardW - 60,
-      20,
-      14,
+      x + 28,
+      y + 42,
+      cardW - 56,
+      24,
+      16,
       700,
       "sans",
     );
-    ctx.fillStyle = "#111111";
+    ctx.fillStyle = cardInk;
     drawFittedText(
       ctx,
       c.value,
-      x + 30,
-      y + 118,
-      cardW - 60,
-      46,
+      x + 28,
+      y + 112,
+      cardW - 56,
+      52,
       24,
       800,
       "display",
     );
-    ctx.fillStyle = "rgba(0,0,0,0.68)";
+    ctx.fillStyle = cardDetail;
     drawFittedText(
       ctx,
       c.detail,
-      x + 30,
-      y + cardH - 40,
-      cardW - 60,
+      x + 28,
+      y + cardH - 30,
+      cardW - 56,
       24,
       16,
       500,
@@ -1469,82 +2043,25 @@ async function renderShareImage(data: WrappedData): Promise<Blob> {
     );
   });
 
-  // bottom panel
-  const panelY = startY + cardH * 2 + gap + 30;
-  const panelH = 560;
-  roundRect(ctx, pad, panelY, width - pad * 2, panelH, 34);
-  ctx.fillStyle = "rgba(255,255,255,0.05)";
+  // bottom panel: AI vs human + the supporting year-in-review details
+  const panelY = 1080;
+  const panelW = width - pad * 2;
+  const panelH = 400;
+  roundRect(ctx, pad, panelY, panelW, panelH, 34);
+  ctx.fillStyle = panelFill;
   ctx.fill();
-  ctx.strokeStyle = "rgba(255,255,255,0.10)";
-  ctx.lineWidth = 1;
+  ctx.strokeStyle = panelStroke;
+  ctx.lineWidth = isDefault ? 1 : 2;
   ctx.stroke();
 
-  const barX = pad + 36;
-  const barY = panelY + 86;
-  const barW = width - pad * 2 - 72;
-  const barH = 28;
-
-  ctx.fillStyle = "#D7F36A";
-  drawFittedText(
-    ctx,
-    "AI VS HUMAN CODING",
-    pad + 36,
-    panelY + 52,
-    barW,
-    20,
-    16,
-    700,
-    "sans",
-  );
-
+  const insetX = pad + 34;
+  const insetW = panelW - 68;
   const totalSplit = data.aiCodingSeconds + data.humanCodingSeconds;
   const humanPct = totalSplit > 0 ? data.humanCodingSeconds / totalSplit : 0;
   const aiPct = totalSplit > 0 ? data.aiCodingSeconds / totalSplit : 0;
-
-  roundRect(ctx, barX, barY, barW, barH, 999);
-  ctx.fillStyle = "rgba(255,255,255,0.10)";
-  ctx.fill();
-  if (totalSplit > 0) {
-    roundRect(ctx, barX, barY, Math.max(0, barW * humanPct), barH, 999);
-    ctx.fillStyle = "#D7F36A";
-    ctx.fill();
-    if (aiPct > 0) {
-      const aiW = barW * aiPct;
-      roundRect(ctx, barX + barW - aiW, barY, aiW, barH, 999);
-      ctx.fillStyle = "#7EE7E0";
-      ctx.fill();
-    }
-  }
-
-  ctx.fillStyle = "#D7F36A";
-  drawFittedText(
-    ctx,
-    `Human: ${data.humanCodingSeconds > 0 ? formatDuration(data.humanCodingSeconds) : "—"}`,
-    barX,
-    barY + 92,
-    barW,
-    28,
-    18,
-    600,
-    "sans",
-  );
-  ctx.fillStyle = "#7EE7E0";
-  drawFittedText(
-    ctx,
-    `AI: ${data.aiCodingSeconds > 0 ? formatDuration(data.aiCodingSeconds) : "—"}`,
-    barX,
-    barY + 136,
-    barW,
-    28,
-    18,
-    600,
-    "sans",
-  );
-
-  ctx.fillStyle = "#A8A5B3";
-  const avgLine = `Daily avg: ${data.dailyAverageText}${data.activeDays > 0 ? `   •   Active days: ${data.activeDays}` : ""}`;
-  drawFittedText(ctx, avgLine, barX, barY + 200, barW, 24, 16, 500, "sans");
-
+  const avgLine = `Daily avg: ${data.dailyAverageText}${
+    data.activeDays > 0 ? `   •   Active days: ${data.activeDays}` : ""
+  }`;
   const topLangs = data.languages
     .slice(0, 3)
     .map((l) => l.name)
@@ -1553,59 +2070,601 @@ async function renderShareImage(data: WrappedData): Promise<Blob> {
     .slice(0, 2)
     .map((p) => p.name)
     .join(" • ");
-  ctx.fillStyle = "#F6F3EE";
-  drawFittedText(
-    ctx,
-    "Top languages",
-    barX,
-    barY + 270,
-    barW,
-    24,
-    18,
-    700,
-    "sans",
-  );
-  ctx.fillStyle = "#A8A5B3";
-  drawFittedText(
-    ctx,
-    topLangs || "—",
-    barX,
-    barY + 306,
-    barW,
-    24,
-    16,
-    500,
-    "sans",
-  );
-  ctx.fillStyle = "#F6F3EE";
-  drawFittedText(
-    ctx,
-    "Top projects",
-    barX,
-    barY + 356,
-    barW,
-    24,
-    18,
-    700,
-    "sans",
-  );
-  ctx.fillStyle = "#A8A5B3";
-  drawFittedText(
-    ctx,
-    topProjects || "—",
-    barX,
-    barY + 392,
-    barW,
-    24,
-    16,
-    500,
-    "sans",
-  );
 
-  // footer
-  ctx.fillStyle = "#6F6D7A";
+  function panelLabel(value: string, y: number) {
+    context.fillStyle = text;
+    drawFittedText(context, value, insetX, y, insetW, 24, 18, 700, "sans");
+  }
+
+  function panelValue(value: string, y: number) {
+    context.fillStyle = muted;
+    drawFittedText(context, value, insetX, y, insetW, 24, 16, 500, "sans");
+  }
+
+  if (totalSplit > 0) {
+    ctx.fillStyle = accent;
+    drawFittedText(
+      ctx,
+      "AI VS HUMAN CODING",
+      insetX,
+      panelY + 42,
+      insetW,
+      22,
+      16,
+      700,
+      "sans",
+    );
+
+    const barX = insetX;
+    const barY = panelY + 58;
+    const barW = insetW;
+    const barH = 22;
+    roundRect(ctx, barX, barY, barW, barH, 999);
+    ctx.fillStyle = trackColor;
+    ctx.fill();
+    if (humanPct > 0) {
+      roundRect(ctx, barX, barY, Math.max(0, barW * humanPct), barH, 999);
+      ctx.fillStyle = accent;
+      ctx.fill();
+    }
+    if (aiPct > 0) {
+      const aiW = barW * aiPct;
+      roundRect(ctx, barX + barW - aiW, barY, aiW, barH, 999);
+      ctx.fillStyle = aiColor;
+      ctx.fill();
+    }
+
+    ctx.fillStyle = accent;
+    drawFittedText(
+      ctx,
+      `Human: ${
+        data.humanCodingSeconds > 0
+          ? formatDuration(data.humanCodingSeconds)
+          : "—"
+      } (${Math.round(humanPct * 100)}%)`,
+      insetX,
+      panelY + 126,
+      insetW,
+      30,
+      18,
+      600,
+      "sans",
+    );
+    ctx.fillStyle = aiColor;
+    drawFittedText(
+      ctx,
+      `AI: ${
+        data.aiCodingSeconds > 0 ? formatDuration(data.aiCodingSeconds) : "—"
+      } (${Math.round(aiPct * 100)}%)`,
+      insetX,
+      panelY + 164,
+      insetW,
+      30,
+      18,
+      600,
+      "sans",
+    );
+
+    ctx.fillStyle = muted;
+    drawFittedText(ctx, avgLine, insetX, panelY + 206, insetW, 24, 16, 500, "sans");
+
+    ctx.strokeStyle = panelStroke;
+    ctx.beginPath();
+    ctx.moveTo(insetX, panelY + 228);
+    ctx.lineTo(insetX + insetW, panelY + 228);
+    ctx.stroke();
+
+    panelLabel("Top languages", panelY + 266);
+    panelValue(topLangs || "—", panelY + 298);
+    panelLabel("Top projects", panelY + 336);
+    panelValue(topProjects || "—", panelY + 368);
+  } else {
+    ctx.fillStyle = accent;
+    drawFittedText(
+      ctx,
+      "YOUR YEAR AT A GLANCE",
+      insetX,
+      panelY + 42,
+      insetW,
+      22,
+      16,
+      700,
+      "sans",
+    );
+
+    ctx.fillStyle = muted;
+    drawFittedText(ctx, avgLine, insetX, panelY + 86, insetW, 26, 16, 500, "sans");
+
+    ctx.strokeStyle = panelStroke;
+    ctx.beginPath();
+    ctx.moveTo(insetX, panelY + 116);
+    ctx.lineTo(insetX + insetW, panelY + 116);
+    ctx.stroke();
+
+    panelLabel("Top languages", panelY + 154);
+    panelValue(topLangs || "—", panelY + 186);
+    panelLabel("Top projects", panelY + 224);
+    panelValue(topProjects || "—", panelY + 256);
+    if (data.topEditor) {
+      panelLabel("Top editor", panelY + 294);
+      panelValue(data.topEditor.name, panelY + 326);
+    }
+  }
+
+  // footer, still above the reply bar
+  ctx.fillStyle = footerColor;
   ctx.font = '500 24px "DM Sans", sans-serif';
-  ctx.fillText("made with wakawrapped", pad, height - 72);
+  ctx.fillText("made with wakawrapped", pad, STORY_SAFE_BOTTOM - 20);
+  ctx.textAlign = "right";
+  ctx.fillText("your year in code", width - pad, STORY_SAFE_BOTTOM - 20);
+  ctx.textAlign = "left";
+
+  return await new Promise<Blob>((resolve, reject) => {
+    canvas.toBlob((blob) => {
+      if (!blob) reject(new Error("Could not export image."));
+      else resolve(blob);
+    }, "image/png");
+  });
+}
+
+const COMPACT_WIDTH = 1080;
+const COMPACT_HEIGHT = 1920;
+const COMPACT_PAD = 72;
+// wakawrapped-story-design-guide.md: keep essential content between y=250 and
+// y=1580 (top overlay 250 px, bottom reply area 340 px).
+const COMPACT_SAFE_TOP = 250;
+const COMPACT_SAFE_BOTTOM = 1580;
+
+function compactHours(seconds: number): string {
+  if (!Number.isFinite(seconds) || seconds <= 0) return "0m";
+  if (seconds < 3600) return `${Math.round(seconds / 60)}m`;
+  return `${Math.round(seconds / 3600)}h`;
+}
+
+function compactShortDate(isoDate: string): string {
+  const date = new Date(`${isoDate}T00:00:00`);
+  if (Number.isNaN(date.getTime())) return isoDate;
+  return date.toLocaleDateString(undefined, { month: "short", day: "numeric" });
+}
+
+function reportingYear(data: WrappedData): string {
+  const matches = data.periodLabel.match(/\b(?:19|20)\d{2}\b/g);
+  if (matches?.length) return matches[matches.length - 1];
+  if (data.bestDay?.date) return data.bestDay.date.slice(0, 4);
+  const months = data.projectsPerMonth
+    .map((item) => item.month)
+    .filter(Boolean)
+    .sort();
+  if (months.length) return months[months.length - 1].slice(0, 4);
+  return "";
+}
+
+async function waitForExportFonts(): Promise<void> {
+  if (!("fonts" in document)) return;
+  try {
+    await Promise.all([
+      document.fonts.load('800 120px "Bricolage Grotesque"'),
+      document.fonts.load('500 36px "DM Sans"'),
+      document.fonts.load('800 190px "Geist"'),
+      document.fonts.load('600 30px "Geist"'),
+      document.fonts.load('500 28px "Geist"'),
+    ]);
+    await document.fonts.ready;
+  } catch {
+    // Fall back to the CSS font stack instead of blocking export.
+  }
+}
+
+async function renderShareImage(
+  data: WrappedData,
+  style: ShareCardStyle = "current",
+  themeId: CardThemeId = "default",
+): Promise<Blob> {
+  await waitForExportFonts();
+  const theme = getCardTheme(themeId);
+  return style === "compact"
+    ? renderCompactShareImage(data, theme)
+    : renderCurrentShareImage(data, theme);
+}
+
+async function renderCompactShareImage(
+  data: WrappedData,
+  theme: CardTheme,
+): Promise<Blob> {
+  const width = COMPACT_WIDTH;
+  const height = COMPACT_HEIGHT;
+  const pad = COMPACT_PAD;
+  const contentW = width - pad * 2;
+  const canvas = document.createElement("canvas");
+  canvas.width = width;
+  canvas.height = height;
+  const ctx = canvas.getContext("2d");
+  if (!ctx) throw new Error("Could not create image canvas.");
+
+  const cardInk = themeCardInk(theme);
+  const cardInkMuted = hexToRgba(cardInk, 0.72);
+  const badgeInk = themeBadgeInk(theme);
+  const langFill = themeCardFill(theme, theme.accent);
+  const dayFill = themeCardFill(theme, theme.day);
+  const projectFill = themeCardFill(theme, theme.project);
+  const glowAlpha = theme.light ? 1.4 : 1;
+
+  // opaque canvas with restrained radial light; decoration may bleed to edges
+  ctx.fillStyle = theme.bg;
+  ctx.fillRect(0, 0, width, height);
+  glow(
+    ctx,
+    pad + 140,
+    COMPACT_SAFE_TOP + 220,
+    460,
+    hexToRgba(theme.accent, 0.1 * glowAlpha),
+  );
+  glow(
+    ctx,
+    width - 140,
+    height - 420,
+    500,
+    hexToRgba(theme.ai, 0.07 * glowAlpha),
+  );
+  glow(ctx, width * 0.72, 640, 360, hexToRgba(theme.day, 0.05 * glowAlpha));
+
+  const geist = (size: number, weight: number) =>
+    `${weight} ${size}px "Geist", sans-serif`;
+  const SECTION_GAP = 24;
+  const CARD_GAP = 22;
+
+  const year = reportingYear(data);
+  const hasLanguage = Boolean(data.topLanguage?.name);
+  const hasBestDay = Boolean(data.bestDay);
+  const hasProject = Boolean(data.topProject?.name);
+  const hasTwoCards = hasBestDay || hasProject;
+  const splitTotal = data.aiCodingSeconds + data.humanCodingSeconds;
+  const hasSplit = splitTotal > 0;
+  const hasFooter = Boolean(data.username);
+
+  const sections: { key: string; height: number }[] = [
+    { key: "header", height: 64 },
+    { key: "hero", height: 350 },
+  ];
+  if (hasLanguage) sections.push({ key: "language", height: 190 });
+  if (hasTwoCards) sections.push({ key: "two", height: 220 });
+  if (hasSplit) sections.push({ key: "split", height: 180 });
+  if (hasFooter) sections.push({ key: "footer", height: 70 });
+
+  const totalHeight =
+    sections.reduce((sum, section) => sum + section.height, 0) +
+    SECTION_GAP * (sections.length - 1);
+  const safeHeight = COMPACT_SAFE_BOTTOM - COMPACT_SAFE_TOP;
+  let y = COMPACT_SAFE_TOP + Math.max(0, (safeHeight - totalHeight) / 2);
+
+  for (const section of sections) {
+    if (section.key === "header") {
+      roundRect(ctx, pad, y + 4, 56, 56, 18);
+      ctx.fillStyle = theme.accent;
+      ctx.fill();
+      ctx.fillStyle = badgeInk;
+      ctx.font = geist(34, 800);
+      ctx.textAlign = "center";
+      ctx.fillText("W", pad + 28, y + 42);
+      ctx.textAlign = "left";
+
+      ctx.fillStyle = theme.text;
+      ctx.font = geist(34, 800);
+      ctx.fillText("wakawrapped", pad + 72, y + 42);
+
+      if (year) {
+        ctx.fillStyle = theme.muted;
+        ctx.font = geist(32, 700);
+        ctx.textAlign = "right";
+        ctx.fillText(year, width - pad, y + 42);
+        ctx.textAlign = "left";
+      }
+    } else if (section.key === "hero") {
+      ctx.fillStyle = theme.muted;
+      drawFittedText(
+        ctx,
+        "MY YEAR IN CODE",
+        width / 2,
+        y + 34,
+        contentW,
+        30,
+        28,
+        600,
+        "geist",
+        "center",
+      );
+
+      const heroIsHours = data.totalSeconds >= 3600;
+      const heroNumber = heroIsHours
+        ? String(Math.round(data.totalSeconds / 3600))
+        : String(Math.max(0, Math.round(data.totalSeconds / 60)));
+      const heroUnit = heroIsHours ? "HOURS OF CODING" : "MINUTES OF CODING";
+      ctx.fillStyle = theme.accent;
+      drawFittedText(
+        ctx,
+        heroNumber,
+        width / 2,
+        y + 232,
+        contentW,
+        190,
+        110,
+        800,
+        "geist",
+        "center",
+      );
+      ctx.fillStyle = theme.text;
+      drawFittedText(
+        ctx,
+        heroUnit,
+        width / 2,
+        y + 282,
+        contentW,
+        40,
+        28,
+        600,
+        "geist",
+        "center",
+      );
+
+      const support: string[] = [];
+      if (data.activeDays > 0) support.push(`${data.activeDays} active days`);
+      if (data.dailyAverageSeconds > 0) {
+        support.push(`${formatShortDuration(data.dailyAverageSeconds)} daily avg`);
+      }
+      if (support.length) {
+        ctx.fillStyle = theme.muted;
+        drawFittedText(
+          ctx,
+          support.join(" · "),
+          width / 2,
+          y + 340,
+          contentW,
+          32,
+          28,
+          500,
+          "geist",
+          "center",
+        );
+      }
+    } else if (section.key === "language") {
+      ctx.fillStyle = langFill;
+      roundRect(ctx, pad, y, contentW, section.height, 32);
+      ctx.fill();
+
+      ctx.fillStyle = cardInk;
+      drawFittedText(
+        ctx,
+        "TOP LANGUAGE",
+        pad + 32,
+        y + 54,
+        contentW - 64,
+        30,
+        28,
+        600,
+        "geist",
+      );
+      drawFittedText(
+        ctx,
+        data.topLanguage?.name || "—",
+        pad + 32,
+        y + 136,
+        contentW - 64 - 260,
+        58,
+        34,
+        800,
+        "geist",
+      );
+      drawFittedText(
+        ctx,
+        compactHours(data.topLanguage?.total_seconds || 0),
+        width - pad - 32,
+        y + 136,
+        240,
+        50,
+        30,
+        800,
+        "geist",
+        "right",
+      );
+    } else if (section.key === "two") {
+      const drawDayCard = (x: number, cardW: number) => {
+        ctx.fillStyle = dayFill;
+        roundRect(ctx, x, y, cardW, section.height, 32);
+        ctx.fill();
+        ctx.fillStyle = cardInk;
+        drawFittedText(
+          ctx,
+          "LONGEST DAY",
+          x + 32,
+          y + 54,
+          cardW - 64,
+          30,
+          28,
+          600,
+          "geist",
+        );
+        if (data.bestDay) {
+          drawFittedText(
+            ctx,
+            formatShortDuration(data.bestDay.totalSeconds),
+            x + 32,
+            y + 132,
+            cardW - 64,
+            58,
+            34,
+            800,
+            "geist",
+          );
+          ctx.fillStyle = cardInkMuted;
+          drawFittedText(
+            ctx,
+            compactShortDate(data.bestDay.date),
+            x + 32,
+            y + 192,
+            cardW - 64,
+            32,
+            28,
+            600,
+            "geist",
+          );
+        }
+      };
+
+      const drawProjectCard = (x: number, cardW: number) => {
+        ctx.fillStyle = projectFill;
+        roundRect(ctx, x, y, cardW, section.height, 32);
+        ctx.fill();
+        ctx.fillStyle = cardInk;
+        drawFittedText(
+          ctx,
+          "TOP PROJECT",
+          x + 32,
+          y + 54,
+          cardW - 64,
+          30,
+          28,
+          600,
+          "geist",
+        );
+        drawFittedText(
+          ctx,
+          data.topProject?.name || "—",
+          x + 32,
+          y + 132,
+          cardW - 64,
+          52,
+          30,
+          800,
+          "geist",
+        );
+        ctx.fillStyle = cardInkMuted;
+        drawFittedText(
+          ctx,
+          compactHours(data.topProject?.total_seconds || 0),
+          x + 32,
+          y + 192,
+          cardW - 64,
+          32,
+          28,
+          600,
+          "geist",
+        );
+      };
+
+      if (hasBestDay && hasProject) {
+        const cardW = (contentW - CARD_GAP) / 2;
+        drawDayCard(pad, cardW);
+        drawProjectCard(pad + cardW + CARD_GAP, cardW);
+      } else if (hasBestDay) {
+        drawDayCard(pad, contentW);
+      } else if (hasProject) {
+        drawProjectCard(pad, contentW);
+      }
+    } else if (section.key === "split") {
+      ctx.fillStyle = theme.surface;
+      roundRect(ctx, pad, y, contentW, section.height, 32);
+      ctx.fill();
+      if (theme.id !== "default") {
+        ctx.strokeStyle = theme.border;
+        ctx.lineWidth = 2;
+        roundRect(ctx, pad + 1, y + 1, contentW - 2, section.height - 2, 31);
+        ctx.stroke();
+      }
+
+      ctx.fillStyle = theme.text;
+      drawFittedText(
+        ctx,
+        "HUMAN VS AI",
+        pad + 32,
+        y + 50,
+        contentW - 64,
+        30,
+        28,
+        600,
+        "geist",
+      );
+      ctx.fillStyle = theme.muted;
+      drawFittedText(
+        ctx,
+        "OF CATEGORIZED TIME",
+        width - pad - 32,
+        y + 50,
+        380,
+        26,
+        24,
+        500,
+        "geist",
+        "right",
+      );
+
+      // Percentages come from unrounded durations and share one rounding rule.
+      const humanExact = data.humanCodingSeconds / splitTotal;
+      const humanPct = Math.round(humanExact * 100);
+      const aiPct = 100 - humanPct;
+      ctx.fillStyle = theme.accent;
+      drawFittedText(
+        ctx,
+        `${humanPct}% Human`,
+        pad + 32,
+        y + 108,
+        380,
+        40,
+        30,
+        700,
+        "geist",
+      );
+      ctx.fillStyle = theme.ai;
+      drawFittedText(
+        ctx,
+        `${aiPct}% AI`,
+        width - pad - 32,
+        y + 108,
+        380,
+        40,
+        30,
+        700,
+        "geist",
+        "right",
+      );
+
+      const barX = pad + 32;
+      const barW = contentW - 64;
+      const barY = y + 132;
+      const barH = 26;
+      roundRect(ctx, barX, barY, barW, barH, 13);
+      ctx.fillStyle = theme.light
+        ? "rgba(0,0,0,0.10)"
+        : "rgba(255,255,255,0.10)";
+      ctx.fill();
+      const humanBarW = barW * humanExact;
+      const aiBarW = barW - humanBarW;
+      if (humanExact > 0) {
+        roundRect(ctx, barX, barY, humanBarW, barH, 13);
+        ctx.fillStyle = theme.accent;
+        ctx.fill();
+      }
+      if (humanExact < 1) {
+        roundRect(ctx, barX + humanBarW, barY, aiBarW, barH, 13);
+        ctx.fillStyle = theme.ai;
+        ctx.fill();
+      }
+    } else if (section.key === "footer") {
+      ctx.fillStyle = theme.text;
+      drawFittedText(
+        ctx,
+        `@${data.username}`,
+        width / 2,
+        y + 42,
+        contentW,
+        32,
+        28,
+        600,
+        "geist",
+        "center",
+      );
+    }
+    y += section.height + SECTION_GAP;
+  }
 
   return await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob((blob) => {
@@ -1671,6 +2730,27 @@ function wrapText(
   ctx.fillText(line.trim(), x, yy);
 }
 
+function wrapTextLines(
+  ctx: CanvasRenderingContext2D,
+  text: string,
+  maxWidth: number,
+): string[] {
+  const words = text.split(" ");
+  const lines: string[] = [];
+  let line = "";
+  for (const word of words) {
+    const test = line ? `${line} ${word}` : word;
+    if (ctx.measureText(test).width > maxWidth && line) {
+      lines.push(line);
+      line = word;
+    } else {
+      line = test;
+    }
+  }
+  if (line) lines.push(line);
+  return lines;
+}
+
 function drawFittedText(
   ctx: CanvasRenderingContext2D,
   text: string,
@@ -1680,12 +2760,15 @@ function drawFittedText(
   startSize: number,
   minSize: number,
   weight: number | string = 800,
-  family: "display" | "sans" = "display",
+  family: "display" | "sans" | "geist" = "display",
+  align: "left" | "right" | "center" = "left",
 ) {
   const fontFamily =
     family === "display"
       ? '"Bricolage Grotesque", "DM Sans", sans-serif'
-      : '"DM Sans", sans-serif';
+      : family === "geist"
+        ? '"Geist", "DM Sans", sans-serif'
+        : '"DM Sans", sans-serif';
   let size = startSize;
   while (size > minSize) {
     ctx.font = `${weight} ${size}px ${fontFamily}`;
@@ -1698,7 +2781,9 @@ function drawFittedText(
   while (ctx.measureText(out).width > maxWidth && out.length > 4) {
     out = out.slice(0, -2) + "…";
   }
+  ctx.textAlign = align;
   ctx.fillText(out, x, y);
+  ctx.textAlign = "left";
 }
 
 export default App;
